@@ -20,12 +20,16 @@ import {
 } from "lucide-react";
 import { getPortfolioData } from "@/data/portfolio";
 import {
+  ControlPanelIcon,
   ExperienceLedgerIcon,
   MailStampIcon,
+  NetOpsMonIcon,
   ReadMeIcon,
+  ResumeSheetIcon,
   SystemEmblem,
   SystemsFolderIcon,
   TerminalBoxIcon,
+  ThesisSpecIcon,
 } from "@/components/os/OSIcons";
 import {
   ContactMailApp,
@@ -34,6 +38,17 @@ import {
   SystemsFinderApp,
   TerminalApp,
 } from "@/components/os/OSApps";
+import {
+  AboutSergioOSApp,
+  ControlPanelApp,
+  NetOpsMonApp,
+  ThesisSpecApp,
+} from "@/components/os/DeskAccessories";
+import {
+  CVDocumentApp,
+  PrintableCVDossier,
+  QuickReaderView,
+} from "@/components/os/CVDossier";
 
 const serifStyle = {
   fontFamily: "var(--font-os-serif), Georgia, serif",
@@ -52,13 +67,25 @@ const NOTE_APPROX_H = 166;
 
 let sharedAudioCtx = null;
 
+// Strictly 6 fixed apps on Desktop, Dock, and Mobile 2x3 Grid
 const APP_META = [
-  { id: "readme", Icon: ReadMeIcon },
-  { id: "systems", Icon: SystemsFolderIcon },
-  { id: "terminal", Icon: TerminalBoxIcon },
-  { id: "experience", Icon: ExperienceLedgerIcon },
-  { id: "contact", Icon: MailStampIcon },
+  { id: "readme", Icon: ReadMeIcon, da: false },
+  { id: "systems", Icon: SystemsFolderIcon, da: false },
+  { id: "terminal", Icon: TerminalBoxIcon, da: false },
+  { id: "experience", Icon: ExperienceLedgerIcon, da: false },
+  { id: "contact", Icon: MailStampIcon, da: false },
+  { id: "cv", Icon: ResumeSheetIcon, da: false },
 ];
+
+// Desk Accessories & System Utilities (NO icons on desktop or Dock)
+const DESK_ACCESSORIES_META = [
+  { id: "netops", Icon: NetOpsMonIcon, da: true, menuGroup: "apps" },
+  { id: "thesis", Icon: ThesisSpecIcon, da: false, menuGroup: "apps" },
+  { id: "about", Icon: SystemEmblem, da: true, menuGroup: "system" },
+  { id: "control", Icon: ControlPanelIcon, da: true, menuGroup: "system" },
+];
+
+const ALL_WINDOW_META = [...APP_META, ...DESK_ACCESSORIES_META];
 
 const WALLPAPERS = [
   {
@@ -132,10 +159,16 @@ function getInitialLayout(vw = 1280, vh = 720) {
     Math.min(safeBottom - NOTE_APPROX_H - 6, marginY + termH + gap)
   );
 
-  const sysW = Math.min(760, Math.max(520, safeRight - 140));
-  const sysH = Math.min(520, Math.max(380, safeBottom - 60));
-  const expW = Math.min(680, Math.max(480, safeRight - 180));
-  const expH = Math.min(540, Math.max(400, safeBottom - 68));
+  const sysW = Math.min(780, Math.max(540, safeRight - 130));
+  const sysH = Math.min(535, Math.max(400, safeBottom - 56));
+  const expW = Math.min(690, Math.max(480, safeRight - 170));
+  const expH = Math.min(545, Math.max(400, safeBottom - 64));
+  const cvW = Math.min(760, Math.max(540, safeRight - 140));
+  const cvH = Math.min(565, Math.max(410, safeBottom - 52));
+  const thesisW = Math.min(660, Math.max(480, safeRight - 180));
+  const thesisH = Math.min(525, Math.max(400, safeBottom - 64));
+  const contactW = 505;
+  const contactH = Math.min(460, Math.max(380, safeBottom - 70));
 
   return {
     windows: {
@@ -166,8 +199,8 @@ function getInitialLayout(vw = 1280, vh = 720) {
         minimized: false,
         shaded: false,
         maximized: false,
-        x: Math.min(96, Math.max(24, safeRight - sysW)),
-        y: 36,
+        x: Math.min(86, Math.max(24, safeRight - sysW)),
+        y: 30,
         w: sysW,
         h: sysH,
         z: 12,
@@ -177,8 +210,8 @@ function getInitialLayout(vw = 1280, vh = 720) {
         minimized: false,
         shaded: false,
         maximized: false,
-        x: Math.min(140, Math.max(28, safeRight - expW)),
-        y: 44,
+        x: Math.min(130, Math.max(28, safeRight - expW)),
+        y: 38,
         w: expW,
         h: expH,
         z: 10,
@@ -188,11 +221,66 @@ function getInitialLayout(vw = 1280, vh = 720) {
         minimized: false,
         shaded: false,
         maximized: false,
-        x: Math.min(220, Math.max(32, safeRight - 460)),
-        y: 64,
-        w: 460,
-        h: 375,
+        x: Math.min(210, Math.max(32, safeRight - contactW)),
+        y: 52,
+        w: contactW,
+        h: contactH,
         z: 10,
+      },
+      cv: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.min(104, Math.max(24, safeRight - cvW)),
+        y: 26,
+        w: cvW,
+        h: cvH,
+        z: 11,
+      },
+      netops: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.max(32, Math.min(safeRight - 395, Math.round(vw * 0.56))),
+        y: 44,
+        w: 388,
+        h: 432,
+        z: 14,
+      },
+      thesis: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.min(150, Math.max(28, safeRight - thesisW)),
+        y: 38,
+        w: thesisW,
+        h: thesisH,
+        z: 13,
+      },
+      about: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.max(32, Math.round((vw - 410) / 2)),
+        y: Math.max(36, Math.round((deskH - 365) / 2.6)),
+        w: 410,
+        h: 356,
+        z: 16,
+      },
+      control: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.max(32, Math.round((vw - 446) / 2)),
+        y: Math.max(28, Math.round((deskH - 455) / 3)),
+        w: 446,
+        h: 448,
+        z: 15,
       },
     },
     notePos: { x: noteX, y: noteY },
@@ -225,6 +313,16 @@ function clampNotePos(pos, vw, vh) {
   };
 }
 
+function parseSystemsTabToken(token) {
+  if (!token) return null;
+  const t = token.toLowerCase();
+  if (t === "overview" || t === "info" || t === "01") return "overview";
+  if (t === "arch" || t === "architecture" || t === "diagram" || t === "02")
+    return "architecture";
+  if (t === "spec" || t === "json" || t === "contract" || t === "03") return "spec";
+  return null;
+}
+
 function parseHashRoute(hash, projects) {
   const raw = (hash || "").replace(/^#/, "").trim().toLowerCase();
   if (!raw) return null;
@@ -232,11 +330,18 @@ function parseHashRoute(hash, projects) {
   const segments = raw.split("/").filter(Boolean);
   const first = segments[0];
   const second = segments[1];
+  const third = segments[2];
 
+  if (first === "reader" || first === "dossier-mode") return { reader: true };
   if (first === "readme" || first === "dossier") return { app: "readme" };
   if (first === "terminal" || first === "shell") return { app: "terminal" };
   if (first === "experience" || first === "ledger") return { app: "experience" };
   if (first === "contact" || first === "mail") return { app: "contact" };
+  if (first === "cv" || first === "resume") return { app: "cv" };
+  if (first === "netops") return { app: "netops" };
+  if (first === "thesis" || first === "sdd") return { app: "thesis" };
+  if (first === "about") return { app: "about" };
+  if (first === "control" || first === "prefs") return { app: "control" };
 
   if (first === "systems" || first === "projects") {
     let projectId = null;
@@ -253,7 +358,8 @@ function parseHashRoute(hash, projects) {
         if (found) projectId = found.id;
       }
     }
-    return { app: "systems", projectId };
+    const tab = parseSystemsTabToken(third);
+    return { app: "systems", projectId, tab };
   }
   return null;
 }
@@ -285,6 +391,8 @@ export default function SergioOS({ initialData }) {
   const [selectedProjectId, setSelectedProjectId] = useState(
     () => (initialData || getPortfolioData("en")).projects[0].id
   );
+  const [selectedSystemsTab, setSelectedSystemsTab] = useState("overview");
+  const [readerMode, setReaderMode] = useState(false);
   const [mobileApp, setMobileApp] = useState(null);
   const isMobileViewport = useSyncExternalStore(
     subscribeMobileMedia,
@@ -326,6 +434,23 @@ export default function SergioOS({ initialData }) {
     [ui]
   );
 
+  const deskAccessories = useMemo(
+    () =>
+      DESK_ACCESSORIES_META.map((meta) => ({
+        ...meta,
+        label: ui.apps[meta.id].label,
+        short: ui.apps[meta.id].short,
+        title: ui.apps[meta.id].title,
+        subtitle: ui.apps[meta.id].subtitle,
+      })),
+    [ui]
+  );
+
+  const allWindows = useMemo(
+    () => [...apps, ...deskAccessories],
+    [apps, deskAccessories]
+  );
+
   // Audio feedback helper
   const playClick = useCallback(
     (freq = 780, force = false) => {
@@ -352,6 +477,36 @@ export default function SergioOS({ initialData }) {
       }
     },
     [sfx]
+  );
+
+  // URL hash helper without breaking static export
+  const replaceUrlHash = useCallback((nextHash) => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      const cleanHash = nextHash ? (nextHash.startsWith("#") ? nextHash : `#${nextHash}`) : "";
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${cleanHash}`);
+    } catch {
+      // Ignore history API errors
+    }
+  }, []);
+
+  // Quick Reader Mode toggle (#reader)
+  const applyReaderMode = useCallback(
+    (nextReader, silent = false) => {
+      if (!silent) playClick(nextReader ? 840 : 680);
+      setReaderMode(nextReader);
+      setOpenMenu(null);
+      if (nextReader) {
+        replaceUrlHash("#reader");
+      } else if (
+        typeof window !== "undefined" &&
+        window.location.hash.toLowerCase() === "#reader"
+      ) {
+        replaceUrlHash("");
+      }
+    },
+    [playClick, replaceUrlHash]
   );
 
   // Language switcher persisted in localStorage + URL query (?lang=es)
@@ -407,6 +562,7 @@ export default function SergioOS({ initialData }) {
     (id, silent = false) => {
       if (!silent) playClick(760);
       setWindows((prev) => {
+        if (!prev[id]) return prev;
         const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
         return {
           ...prev,
@@ -419,13 +575,24 @@ export default function SergioOS({ initialData }) {
         };
       });
       setFocusedId(id);
-      setSelectedIcon(id);
+      if (APP_META.some((a) => a.id === id)) {
+        setSelectedIcon(id);
+      }
     },
     [playClick]
   );
 
   const openTargetApp = useCallback(
     (target, silent = false) => {
+      if (readerMode) {
+        setReaderMode(false);
+        if (
+          typeof window !== "undefined" &&
+          window.location.hash.toLowerCase() === "#reader"
+        ) {
+          replaceUrlHash("");
+        }
+      }
       if (typeof window !== "undefined" && window.innerWidth < 768) {
         if (!silent) playClick(760);
         setMobileApp(target);
@@ -433,38 +600,37 @@ export default function SergioOS({ initialData }) {
         focusWindow(target, silent);
       }
     },
-    [focusWindow, playClick]
+    [focusWindow, playClick, readerMode, replaceUrlHash]
   );
 
   const openProjectTarget = useCallback(
-    (projectId, updateHash = true) => {
+    (projectId, tab = "overview", updateHash = true) => {
+      const normalizedTab = tab || "overview";
       setSelectedProjectId(projectId);
+      setSelectedSystemsTab(normalizedTab);
       openTargetApp("systems");
       if (updateHash && typeof window !== "undefined") {
         const proj = projects.find((p) => p.id === projectId);
         if (proj) {
           const num = proj.code.replace("SYS-", "").toLowerCase();
-          try {
-            const url = new URL(window.location.href);
-            window.history.replaceState(
-              null,
-              "",
-              `${url.pathname}${url.search}#systems/${num}`
-            );
-          } catch {
-            // Ignore
-          }
+          const tabSlug =
+            normalizedTab === "architecture"
+              ? "/arch"
+              : normalizedTab === "spec"
+              ? "/spec"
+              : "";
+          replaceUrlHash(`#systems/${num}${tabSlug}`);
         }
       }
     },
-    [openTargetApp, projects]
+    [openTargetApp, projects, replaceUrlHash]
   );
 
   const handleDockClick = useCallback(
     (id) => {
       const win = windows[id];
+      if (!win) return;
       if (win.open && !win.minimized && focusedId === id) {
-        // Minimize active window to dock
         playClick(540);
         const nextWindows = {
           ...windows,
@@ -481,6 +647,7 @@ export default function SergioOS({ initialData }) {
 
   const closeWindow = useCallback(
     (id) => {
+      if (!windows[id]) return;
       playClick(520);
       const nextWindows = {
         ...windows,
@@ -502,6 +669,7 @@ export default function SergioOS({ initialData }) {
 
   const toggleShade = useCallback(
     (id) => {
+      if (!windows[id]) return false;
       playClick(720);
       const nextShaded = !windows[id].shaded;
       setWindows((prev) => {
@@ -526,6 +694,7 @@ export default function SergioOS({ initialData }) {
 
   const toggleMaximize = useCallback(
     (id) => {
+      if (!windows[id]) return;
       playClick(840);
       const nextMaximized = !windows[id].maximized;
       setWindows((prev) => {
@@ -556,8 +725,8 @@ export default function SergioOS({ initialData }) {
     const safeRight = Math.max(660, vw - 122);
 
     setWindows((prev) => {
-      const openIds = APP_META.map((a) => a.id).filter(
-        (id) => prev[id].open && !prev[id].minimized
+      const openIds = ALL_WINDOW_META.map((a) => a.id).filter(
+        (id) => prev[id]?.open && !prev[id].minimized
       );
       if (!openIds.length) return prev;
       const cols = openIds.length === 1 ? 1 : 2;
@@ -621,14 +790,16 @@ export default function SergioOS({ initialData }) {
     setFocusedId("readme");
     setSelectedIcon("readme");
     setShowNote(true);
+    setReaderMode(false);
     setOpenMenu(null);
     setMobileApp(null);
+    replaceUrlHash("");
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
-  }, [playClick]);
+  }, [playClick, replaceUrlHash]);
 
   const cycleWallpaper = useCallback(() => {
     playClick(860);
@@ -657,6 +828,14 @@ export default function SergioOS({ initialData }) {
     },
     [playClick]
   );
+
+  const handlePrintCv = useCallback(() => {
+    playClick(800);
+    setOpenMenu(null);
+    if (typeof window !== "undefined") {
+      window.print();
+    }
+  }, [playClick]);
 
   const handleCopyEmail = useCallback(async () => {
     playClick(820);
@@ -726,7 +905,7 @@ export default function SergioOS({ initialData }) {
           }
           if (parsed.windows && parsed.windows.readme) {
             const merged = {};
-            APP_META.forEach(({ id }) => {
+            ALL_WINDOW_META.forEach(({ id }) => {
               merged[id] = {
                 ...baseLayout.windows[id],
                 ...(parsed.windows[id] || {}),
@@ -745,18 +924,25 @@ export default function SergioOS({ initialData }) {
       // 3. Apply URL hash route on top if present
       const route = parseHashRoute(window.location.hash, enProjects);
       if (route) {
-        if (route.projectId) setSelectedProjectId(route.projectId);
-        if (vw < 768) {
-          setMobileApp(route.app);
-        } else {
-          baseLayout.windows[route.app] = {
-            ...baseLayout.windows[route.app],
-            open: true,
-            minimized: false,
-            z: 35,
-          };
-          setFocusedId(route.app);
-          setSelectedIcon(route.app);
+        if (route.reader) {
+          setReaderMode(true);
+        } else if (route.app && baseLayout.windows[route.app]) {
+          if (route.projectId) setSelectedProjectId(route.projectId);
+          if (route.tab) setSelectedSystemsTab(route.tab);
+          if (vw < 768) {
+            setMobileApp(route.app);
+          } else {
+            baseLayout.windows[route.app] = {
+              ...baseLayout.windows[route.app],
+              open: true,
+              minimized: false,
+              z: 35,
+            };
+            setFocusedId(route.app);
+            if (APP_META.some((a) => a.id === route.app)) {
+              setSelectedIcon(route.app);
+            }
+          }
         }
       }
 
@@ -767,12 +953,22 @@ export default function SergioOS({ initialData }) {
 
     const onHashChange = () => {
       const nextRoute = parseHashRoute(window.location.hash, enProjects);
-      if (!nextRoute) return;
+      if (!nextRoute) {
+        setReaderMode(false);
+        return;
+      }
+      if (nextRoute.reader) {
+        setReaderMode(true);
+        return;
+      }
+      setReaderMode(false);
       if (nextRoute.projectId) setSelectedProjectId(nextRoute.projectId);
+      if (nextRoute.tab) setSelectedSystemsTab(nextRoute.tab);
       if (window.innerWidth < 768) {
         setMobileApp(nextRoute.app);
       } else {
         setWindows((prev) => {
+          if (!prev[nextRoute.app]) return prev;
           const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
           return {
             ...prev,
@@ -785,7 +981,9 @@ export default function SergioOS({ initialData }) {
           };
         });
         setFocusedId(nextRoute.app);
-        setSelectedIcon(nextRoute.app);
+        if (APP_META.some((a) => a.id === nextRoute.app)) {
+          setSelectedIcon(nextRoute.app);
+        }
       }
     };
 
@@ -860,7 +1058,7 @@ export default function SergioOS({ initialData }) {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [openMenu]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K and Escape
+  // Global keyboard shortcuts: Cmd/Ctrl+K, Shift+R, and Escape
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -876,6 +1074,22 @@ export default function SergioOS({ initialData }) {
         return;
       }
 
+      const tag = document.activeElement?.tagName;
+      const inField = tag === "INPUT" || tag === "TEXTAREA";
+
+      if (
+        !inField &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "r"
+      ) {
+        e.preventDefault();
+        applyReaderMode(!readerMode);
+        return;
+      }
+
       if (e.key === "Escape") {
         if (openMenu) {
           e.preventDefault();
@@ -887,8 +1101,12 @@ export default function SergioOS({ initialData }) {
           setQuickLaunchOpen(false);
           return;
         }
-        const tag = document.activeElement?.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA") {
+        if (readerMode) {
+          e.preventDefault();
+          applyReaderMode(false);
+          return;
+        }
+        if (inField) {
           document.activeElement.blur();
           return;
         }
@@ -904,7 +1122,16 @@ export default function SergioOS({ initialData }) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openMenu, quickLaunchOpen, focusedId, windows, closeWindow, playClick]);
+  }, [
+    openMenu,
+    quickLaunchOpen,
+    readerMode,
+    focusedId,
+    windows,
+    closeWindow,
+    playClick,
+    applyReaderMode,
+  ]);
 
   // Focus Quick Launch search input when opened
   useEffect(() => {
@@ -926,15 +1153,42 @@ export default function SergioOS({ initialData }) {
         action: "app",
         value: app.id,
       })),
+      ...deskAccessories.map((da) => ({
+        id: `da-${da.id}`,
+        group: g.accessories,
+        label: da.label,
+        meta: da.subtitle,
+        keywords: `${da.id} ${da.label} ${da.title} desk accessory sdd topology`,
+        action: "app",
+        value: da.id,
+      })),
       ...projects.map((p) => ({
         id: `sys-${p.id}`,
         group: g.systems,
         label: `${p.code} — ${p.name}`,
-        meta: p.filename,
-        keywords: `${p.code} ${p.name} ${p.filename} ${p.tags.join(" ")}`,
+        meta: `${p.figure} · ${p.filename}`,
+        keywords: `${p.code} ${p.figure} ${p.name} ${p.filename} ${p.tags.join(" ")}`,
         action: "project",
         value: p.id,
       })),
+      {
+        id: "act-reader",
+        group: g.actions,
+        label: readerMode ? ui.menu.returnDesktop : ui.menu.quickReader,
+        meta: "#reader",
+        keywords: "reader dossier quick mode recruiter lectura",
+        action: "reader",
+        value: !readerMode,
+      },
+      {
+        id: "act-print-cv",
+        group: g.actions,
+        label: ui.menu.printCv,
+        meta: "A4 PDF",
+        keywords: "print cv pdf resume a4 imprimir",
+        action: "printCv",
+        value: null,
+      },
       {
         id: "act-tile",
         group: g.actions,
@@ -993,12 +1247,14 @@ export default function SergioOS({ initialData }) {
         item.meta.toLowerCase().includes(q) ||
         item.keywords.toLowerCase().includes(q)
     );
-  }, [ui, apps, projects, lang, profile.email, quickQuery]);
+  }, [ui, apps, deskAccessories, projects, readerMode, lang, profile.email, quickQuery]);
 
   const executeQuickLaunchItem = (item) => {
     if (!item) return;
     if (item.action === "app") openTargetApp(item.value);
-    else if (item.action === "project") openProjectTarget(item.value);
+    else if (item.action === "project") openProjectTarget(item.value, "overview");
+    else if (item.action === "reader") applyReaderMode(item.value);
+    else if (item.action === "printCv") handlePrintCv();
     else if (item.action === "tile") tileWindows();
     else if (item.action === "reset") resetDesktop();
     else if (item.action === "lang") applyLanguage(item.value);
@@ -1109,30 +1365,50 @@ export default function SergioOS({ initialData }) {
   };
 
   const getWindowSummary = useCallback(() => {
-    return APP_META.map(({ id }) => {
+    return ALL_WINDOW_META.map(({ id }) => {
       const w = windows[id];
       let state = "CLOSED";
-      if (w.open) {
+      if (w?.open) {
         if (w.minimized) state = "MINIMIZED";
         else if (w.shaded) state = "SHADED";
         else if (focusedId === id) state = "ACTIVE";
         else state = "OPEN";
       }
-      return { id, state, x: Math.round(w.x), y: Math.round(w.y), w: Math.round(w.w), h: Math.round(w.h) };
+      return {
+        id,
+        state,
+        x: Math.round(w?.x || 0),
+        y: Math.round(w?.y || 0),
+        w: Math.round(w?.w || 0),
+        h: Math.round(w?.h || 0),
+      };
     });
   }, [windows, focusedId]);
+
+  const syncProjectHash = useCallback(
+    (projectId, tab) => {
+      const proj = projects.find((p) => p.id === projectId);
+      if (!proj) return;
+      const num = proj.code.replace("SYS-", "").toLowerCase();
+      const tabSlug =
+        tab === "architecture" ? "/arch" : tab === "spec" ? "/spec" : "";
+      replaceUrlHash(`#systems/${num}${tabSlug}`);
+    },
+    [projects, replaceUrlHash]
+  );
 
   const renderApp = (id, context = "desktop") => {
     if (id === "readme") {
       // Strictly one <h1> per active view:
-      // - On desktop (or SSR desktop): h1 unless client confirmed mobile viewport
-      // - On mobile when readme is active: h1
-      const headingAs =
-        context === "mobile"
-          ? "h1"
-          : isMobileViewport === true
-          ? "h2"
-          : "h1";
+      // - In Quick Reader Mode, QuickReaderView owns <h1>
+      // - Otherwise desktop ReadMeApp owns <h1> on desktop/SSR; mobile ReadMeApp owns <h1> when open
+      const headingAs = readerMode
+        ? "h2"
+        : context === "mobile"
+        ? "h1"
+        : isMobileViewport === true
+        ? "h2"
+        : "h1";
       return (
         <ReadMeApp
           data={localeData}
@@ -1148,24 +1424,14 @@ export default function SergioOS({ initialData }) {
         <SystemsFinderApp
           data={localeData}
           selectedProjectId={selectedProjectId}
+          selectedTab={selectedSystemsTab}
           onSelectProject={(projectId) => {
             setSelectedProjectId(projectId);
-            if (typeof window !== "undefined") {
-              const proj = projects.find((p) => p.id === projectId);
-              if (proj) {
-                const num = proj.code.replace("SYS-", "").toLowerCase();
-                try {
-                  const url = new URL(window.location.href);
-                  window.history.replaceState(
-                    null,
-                    "",
-                    `${url.pathname}${url.search}#systems/${num}`
-                  );
-                } catch {
-                  // Ignore
-                }
-              }
-            }
+            syncProjectHash(projectId, selectedSystemsTab);
+          }}
+          onSelectTab={(tab) => {
+            setSelectedSystemsTab(tab);
+            syncProjectHash(selectedProjectId, tab);
           }}
         />
       );
@@ -1182,6 +1448,8 @@ export default function SergioOS({ initialData }) {
           onSetWallpaper={setWallpaperById}
           onSetSfx={handleSetSfx}
           onSetLang={(l) => applyLanguage(l)}
+          onSetReaderMode={(next) => applyReaderMode(next)}
+          onPrintCv={handlePrintCv}
           onTileWindows={tileWindows}
           onResetDesktop={resetDesktop}
           onShadeWindow={toggleShade}
@@ -1191,80 +1459,141 @@ export default function SergioOS({ initialData }) {
       );
     }
     if (id === "experience") {
-      return <ExperienceLedgerApp data={localeData} />;
+      return (
+        <ExperienceLedgerApp data={localeData} onOpenApp={openTargetApp} />
+      );
+    }
+    if (id === "contact") {
+      return (
+        <ContactMailApp
+          data={localeData}
+          onCopyEmail={handleCopyEmail}
+          copied={copied}
+        />
+      );
+    }
+    if (id === "cv") {
+      return <CVDocumentApp data={localeData} onPrint={handlePrintCv} />;
+    }
+    if (id === "netops") {
+      return (
+        <NetOpsMonApp
+          data={localeData}
+          onOpenApp={openTargetApp}
+          onOpenProject={openProjectTarget}
+        />
+      );
+    }
+    if (id === "thesis") {
+      return (
+        <ThesisSpecApp data={localeData} onOpenProject={openProjectTarget} />
+      );
+    }
+    if (id === "about") {
+      return (
+        <AboutSergioOSApp data={localeData} onOpenApp={openTargetApp} />
+      );
     }
     return (
-      <ContactMailApp
+      <ControlPanelApp
         data={localeData}
-        onCopyEmail={handleCopyEmail}
-        copied={copied}
+        wallpapers={WALLPAPERS}
+        wallpaperIdx={wallpaperIdx}
+        onSelectWallpaper={(idx) => {
+          playClick(820);
+          setWallpaperIdx(idx);
+        }}
+        sfx={sfx}
+        onToggleSfx={handleSetSfx}
+        showNote={showNote}
+        onToggleNote={(next) => {
+          playClick(760);
+          setShowNote(next);
+        }}
+        lang={lang}
+        onSetLang={(l) => applyLanguage(l)}
+        readerMode={readerMode}
+        onToggleReaderMode={() => applyReaderMode(!readerMode)}
+        onResetDesktop={resetDesktop}
       />
     );
   };
 
   // Mobile Archival Identity Card heading tag:
-  // On mobile home (or SSR), renders <h1>; on desktop live DOM switches to <h2> so live DOM has strictly one <h1>.
-  const MobileCardHeading = isMobileViewport === false ? "h2" : "h1";
+  // Strictly one <h1> in live DOM: only <h1> when on mobile home and NOT in Quick Reader Mode.
+  const MobileCardHeading =
+    readerMode || isMobileViewport === false ? "h2" : "h1";
+
+  const activeMobileMeta = allWindows.find((a) => a.id === mobileApp);
 
   return (
-    <div
-      style={wallpaper.style}
-      className="min-h-[100dvh] md:h-[100dvh] overflow-x-hidden md:overflow-hidden relative select-none transition-colors duration-300"
-    >
-      {/* TOP CLASSIC ARCHIVAL MENUBAR */}
-      <header
-        data-os-menu
-        className="h-7 px-2.5 sm:px-3 bg-[#FAF8F3] border-b border-[#1C1B18] flex items-center justify-between text-[12px] text-[#1C1B18] relative z-50"
+    <>
+      <div
+        data-os-chrome="true"
+        style={wallpaper.style}
+        className="min-h-[100dvh] md:h-[100dvh] overflow-x-hidden md:overflow-hidden relative select-none transition-colors duration-300"
       >
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={resetDesktop}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 font-semibold tracking-tight hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
-          >
-            <SystemEmblem className="w-3.5 h-3.5" />
-            <span>SergioOS</span>
-          </button>
-
-          {/* Interactive Desktop Menus */}
-          <div className="hidden md:flex items-center">
+        {/* TOP CLASSIC ARCHIVAL MENUBAR */}
+        <header
+          data-os-menu
+          className="h-7 px-2.5 sm:px-3 bg-[#FAF8F3] border-b border-[#1C1B18] flex items-center justify-between text-[12px] text-[#1C1B18] relative z-50"
+        >
+          <div className="flex items-center gap-1">
+            {/* Classic System 7 SergioOS Dropdown Menu (Desktop & Mobile) */}
             <div className="relative">
               <button
                 type="button"
-                aria-expanded={openMenu === "file"}
+                aria-expanded={openMenu === "system"}
                 aria-haspopup="menu"
                 onClick={() => {
                   playClick(700);
-                  setOpenMenu(openMenu === "file" ? null : "file");
+                  setOpenMenu(openMenu === "system" ? null : "system");
                 }}
-                className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
-                  openMenu === "file"
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-semibold tracking-tight transition-colors cursor-pointer ${
+                  openMenu === "system"
                     ? "bg-[#1C1B18] text-[#FAF8F3]"
-                    : "hover:bg-[#1C1B18]/10"
+                    : "hover:bg-[#1C1B18] hover:text-[#FAF8F3]"
                 }`}
               >
-                {ui.menu.file}
+                <SystemEmblem className="w-3.5 h-3.5" />
+                <span>SergioOS</span>
               </button>
-              {openMenu === "file" && (
+              {openMenu === "system" && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                  className="absolute left-0 top-full mt-px w-56 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      openTargetApp("about");
                       setOpenMenu(null);
-                      setQuickQuery("");
-                      setQuickSelectedIdx(0);
-                      setQuickLaunchOpen(true);
                     }}
+                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                  >
+                    {ui.menu.about}
+                  </button>
+                  <div className="my-1 border-t border-[#1C1B18]/15" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      openTargetApp("control");
+                      setOpenMenu(null);
+                    }}
+                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                  >
+                    {ui.menu.controlPanel}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => applyReaderMode(!readerMode)}
                     className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                   >
-                    <span>{ui.menu.quickLaunch}</span>
-                    <span style={monoStyle} className="text-[10px] opacity-65">
-                      ⌘K
-                    </span>
+                    <span>{ui.menu.quickReader}</span>
+                    {readerMode && <span>✓</span>}
                   </button>
                   <div className="my-1 border-t border-[#1C1B18]/15" />
                   <button
@@ -1275,761 +1604,907 @@ export default function SergioOS({ initialData }) {
                   >
                     {ui.menu.resetLayout}
                   </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={tileWindows}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    {ui.menu.tileWindows}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={closeAllWindows}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    {ui.menu.closeAll}
-                  </button>
-                  <div className="my-1 border-t border-[#1C1B18]/15" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      handleCopyEmail();
-                      setOpenMenu(null);
-                    }}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    {ui.menu.copyEmail}
-                  </button>
                 </div>
               )}
             </div>
 
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={openMenu === "view"}
-                aria-haspopup="menu"
-                onClick={() => {
-                  playClick(700);
-                  setOpenMenu(openMenu === "view" ? null : "view");
-                }}
-                className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
-                  openMenu === "view"
-                    ? "bg-[#1C1B18] text-[#FAF8F3]"
-                    : "hover:bg-[#1C1B18]/10"
-                }`}
-              >
-                {ui.menu.view}
-              </button>
-              {openMenu === "view" && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
-                >
-                  <div
-                    style={monoStyle}
-                    className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
-                  >
-                    {ui.menu.surfaceTexture}
-                  </div>
-                  {WALLPAPERS.map((wp, idx) => (
-                    <button
-                      key={wp.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        playClick(820);
-                        setWallpaperIdx(idx);
-                        setOpenMenu(null);
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                    >
-                      <span>{wp.name}</span>
-                      {wallpaperIdx === idx && <span>✓</span>}
-                    </button>
-                  ))}
-                  <div className="my-1 border-t border-[#1C1B18]/15" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      playClick(760);
-                      setShowNote((s) => !s);
-                      setOpenMenu(null);
-                    }}
-                    className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    <span>{ui.menu.stickyNote}</span>
-                    {showNote && <span>✓</span>}
-                  </button>
-                  <div className="my-1 border-t border-[#1C1B18]/15" />
-                  <div
-                    style={monoStyle}
-                    className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
-                  >
-                    {ui.menu.language}
-                  </div>
-                  {[
-                    { id: "en", label: "English (EN)" },
-                    { id: "es", label: "Español (ES)" },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        applyLanguage(item.id);
-                        setOpenMenu(null);
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                    >
-                      <span>{item.label}</span>
-                      {lang === item.id && <span>✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={openMenu === "apps"}
-                aria-haspopup="menu"
-                onClick={() => {
-                  playClick(700);
-                  setOpenMenu(openMenu === "apps" ? null : "apps");
-                }}
-                className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
-                  openMenu === "apps"
-                    ? "bg-[#1C1B18] text-[#FAF8F3]"
-                    : "hover:bg-[#1C1B18]/10"
-                }`}
-              >
-                {ui.menu.apps}
-              </button>
-              {openMenu === "apps" && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-full mt-px w-48 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
-                >
-                  {apps.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        focusWindow(a.id);
-                        setOpenMenu(null);
-                      }}
-                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                    >
-                      <span>{a.label}</span>
-                      {windows[a.id].open && (
-                        <span className="text-[10px]">
-                          {windows[a.id].minimized ? "○" : "●"}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Menubar Tray */}
-        <div style={monoStyle} className="flex items-center gap-2 sm:gap-2.5 text-[11px]">
-          <span className="hidden lg:inline-flex items-center gap-1.5 text-[#C24E27] font-medium">
-            <span className="w-1.5 h-1.5 bg-[#C24E27]" />
-            <span>{profile.statusBadge}</span>
-          </span>
-
-          {/* Quick Launch trigger */}
-          <button
-            type="button"
-            onClick={() => {
-              playClick(800);
-              setOpenMenu(null);
-              setQuickQuery("");
-              setQuickSelectedIdx(0);
-              setQuickLaunchOpen(true);
-            }}
-            aria-label="Open Quick Launch (Cmd/Ctrl+K)"
-            className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#1C1B18]/30 bg-[#EFECE3] text-[10px] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
-          >
-            <Search size={10} />
-            <span>⌘K</span>
-          </button>
-
-          {/* Bilingual EN | ES Switcher */}
-          <div
-            role="group"
-            aria-label={ui.menu.language}
-            className="inline-flex items-center border border-[#1C1B18] text-[10px] leading-none"
-          >
-            <button
-              type="button"
-              onClick={() => applyLanguage("en")}
-              aria-pressed={lang === "en"}
-              className={`px-1.5 py-0.5 cursor-pointer transition-colors ${
-                lang === "en"
-                  ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
-                  : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => applyLanguage("es")}
-              aria-pressed={lang === "es"}
-              className={`px-1.5 py-0.5 border-l border-[#1C1B18] cursor-pointer transition-colors ${
-                lang === "es"
-                  ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
-                  : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
-              }`}
-            >
-              ES
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleSetSfx(!sfx)}
-            aria-label={sfx ? ui.menu.muteSfx : ui.menu.enableSfx}
-            className="p-0.5 hover:bg-[#1C1B18]/10 cursor-pointer"
-          >
-            {sfx ? <Volume2 size={13} /> : <VolumeX size={13} />}
-          </button>
-          <span className="text-[#1C1B18] hidden sm:inline">{clock}</span>
-        </div>
-      </header>
-
-      {/* DESKTOP WORKSPACE (md+) */}
-      <main
-        aria-label="SergioOS Desktop Workspace"
-        onPointerDown={(e) => {
-          if (e.target === e.currentTarget) setSelectedIcon(null);
-        }}
-        className="hidden md:block relative h-[calc(100dvh-1.75rem)] w-full overflow-hidden"
-      >
-        <div
-          aria-hidden="true"
-          style={monoStyle}
-          className={`pointer-events-none absolute right-6 bottom-5 text-[10px] uppercase tracking-[0.14em] ${
-            wallpaper.dark ? "text-[#FAF8F3]/25" : "text-[#1C1B18]/30"
-          }`}
-        >
-          SERGIO SÁNCHEZ · MADRID · REV 2026
-        </div>
-
-        {/* Classic Butter-Yellow Draggable Desktop Sticky Note (positioned below Terminal) */}
-        {showNote && (
-          <aside
-            aria-label={ui.note.title}
-            style={{ left: notePos.x, top: notePos.y, width: NOTE_WIDTH }}
-            className="absolute bg-[#F5E9AA] border border-[#1C1B18]/80 shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18] z-10"
-          >
-            <div
-              onPointerDown={startDragNote}
-              title={ui.note.dragHint}
-              className="h-5 px-2 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex items-center justify-between cursor-grab active:cursor-grabbing"
-            >
-              <span
-                style={monoStyle}
-                className="text-[9px] uppercase tracking-wider text-[#5A5226]"
-              >
-                {ui.note.title}
-              </span>
-              <button
-                type="button"
-                aria-label={ui.note.hide}
-                onClick={() => {
-                  playClick(520);
-                  setShowNote(false);
-                }}
-                className="w-3 h-3 border border-[#1C1B18]/40 text-[9px] leading-none flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#F5E9AA] cursor-pointer"
-              >
-                ×
-              </button>
-            </div>
-            <div className="p-3 text-[11.5px] leading-[1.52] space-y-1.5 select-text">
-              <p className="font-semibold">{ui.note.heading}</p>
-              <p className="text-[#3C371C]">
-                {ui.note.bodyBefore}{" "}
+            {/* Interactive Desktop Menus */}
+            <div className="hidden md:flex items-center">
+              <div className="relative">
                 <button
                   type="button"
+                  aria-expanded={openMenu === "file"}
+                  aria-haspopup="menu"
                   onClick={() => {
-                    playClick(800);
-                    setQuickQuery("");
-                    setQuickSelectedIdx(0);
-                    setQuickLaunchOpen(true);
+                    playClick(700);
+                    setOpenMenu(openMenu === "file" ? null : "file");
                   }}
-                  style={monoStyle}
-                  className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
-                >
-                  ⌘K
-                </button>{" "}
-                {ui.note.bodyMid}{" "}
-                <button
-                  type="button"
-                  onClick={() => focusWindow("systems")}
-                  style={monoStyle}
-                  className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
-                >
-                  open systems
-                </button>{" "}
-                {ui.note.bodyAfter}
-              </p>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                style={monoStyle}
-                className="inline-flex items-center gap-1.5 pt-0.5 text-[10.5px] font-medium underline underline-offset-2 text-[#1C1B18] hover:text-[#C24E27] cursor-pointer"
-              >
-                {copied ? <Check size={11} /> : <Copy size={11} />}
-                <span>{copied ? ui.note.copiedCta : ui.note.copyCta}</span>
-              </button>
-            </div>
-          </aside>
-        )}
-
-        {/* Right-Edge Column of Bespoke Hand-Crafted Desktop Icons */}
-        <div className="absolute right-5 top-5 flex flex-col gap-4 z-10">
-          {apps.map((app) => {
-            const Icon = app.Icon;
-            const isSel = selectedIcon === app.id;
-            return (
-              <button
-                key={app.id}
-                type="button"
-                onClick={() => focusWindow(app.id)}
-                className="group flex flex-col items-center gap-1 w-[84px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C24E27]"
-              >
-                <span className="transition-transform duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0">
-                  <Icon className="w-11 h-11" />
-                </span>
-                <span
-                  style={monoStyle}
-                  className={`px-1.5 py-0.5 text-[10.5px] leading-tight transition-colors ${
-                    isSel
+                  className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
+                    openMenu === "file"
                       ? "bg-[#1C1B18] text-[#FAF8F3]"
-                      : wallpaper.dark
-                      ? "text-[#FAF8F3] bg-[#1C1B18]/75 group-hover:bg-[#1C1B18]"
-                      : "text-[#1C1B18] bg-[#FAF8F3]/80 group-hover:bg-[#FAF8F3]"
+                      : "hover:bg-[#1C1B18]/10"
                   }`}
                 >
-                  {app.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  {ui.menu.file}
+                </button>
+                {openMenu === "file" && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full mt-px w-56 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        setQuickQuery("");
+                        setQuickSelectedIdx(0);
+                        setQuickLaunchOpen(true);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      <span>{ui.menu.quickLaunch}</span>
+                      <span style={monoStyle} className="text-[10px] opacity-65">
+                        ⌘K
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handlePrintCv}
+                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      <span>{ui.menu.printCv}</span>
+                      <span style={monoStyle} className="text-[10px] opacity-65">
+                        A4
+                      </span>
+                    </button>
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={resetDesktop}
+                      className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      {ui.menu.resetLayout}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={tileWindows}
+                      className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      {ui.menu.tileWindows}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={closeAllWindows}
+                      className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      {ui.menu.closeAll}
+                    </button>
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        handleCopyEmail();
+                        setOpenMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      {ui.menu.copyEmail}
+                    </button>
+                  </div>
+                )}
+              </div>
 
-        {/* Classic Archival Draggable & Resizable Windows (mounted with hidden for static SEO) */}
-        {apps.map((app) => {
-          const win = windows[app.id];
-          const isVisible = win.open && !win.minimized;
-          const isActive = focusedId === app.id && isVisible;
-
-          const frameStyle = win.maximized
-            ? {
-                left: 14,
-                top: 12,
-                width: "calc(100% - 118px)",
-                height: "calc(100% - 76px)",
-                zIndex: win.z,
-              }
-            : {
-                left: win.x,
-                top: win.y,
-                width: win.w,
-                height: win.shaded ? 32 : win.h,
-                zIndex: win.z,
-              };
-
-          return (
-            <section
-              key={app.id}
-              role="dialog"
-              aria-label={app.title}
-              aria-hidden={!isVisible}
-              hidden={!isVisible}
-              onPointerDown={() => {
-                if (focusedId !== app.id) focusWindow(app.id);
-              }}
-              style={frameStyle}
-              className={`absolute ${
-                isVisible ? "flex" : "hidden"
-              } flex-col bg-[#FAF8F3] border transition-shadow ${
-                isActive
-                  ? "border-[#1C1B18] shadow-[5px_5px_0px_rgba(28,27,24,0.20)]"
-                  : "border-[#1C1B18]/65 shadow-[2px_2px_0px_rgba(28,27,24,0.09)]"
-              }`}
-            >
-              {/* Classic System 7 Titlebar */}
-              <div
-                onPointerDown={(e) => startDragWindow(app.id, e)}
-                onDoubleClick={(e) => {
-                  if (e.target.closest("button")) return;
-                  toggleShade(app.id);
-                }}
-                className={`h-8 px-2.5 ${
-                  win.shaded ? "" : "border-b border-[#1C1B18]"
-                } flex items-center justify-between gap-2 shrink-0 select-none ${
-                  win.maximized
-                    ? "cursor-default"
-                    : "cursor-grab active:cursor-grabbing"
-                } ${isActive ? "bg-[#F3F0E7]" : "bg-[#E7E3D9]"}`}
-                style={
-                  isActive
-                    ? {
-                        backgroundImage:
-                          "repeating-linear-gradient(to bottom, rgba(28,27,24,0.22) 0px, rgba(28,27,24,0.22) 1px, transparent 1px, transparent 3px)",
-                        backgroundSize: "100% 18px",
-                        backgroundPosition: "center",
-                        backgroundRepeat: "no-repeat",
-                      }
-                    : undefined
-                }
-              >
+              <div className="relative">
                 <button
                   type="button"
-                  aria-label={`${ui.window.close} ${app.title}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => closeWindow(app.id)}
-                  className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] hover:border-[#C24E27] transition-colors cursor-pointer shrink-0"
+                  aria-expanded={openMenu === "view"}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    playClick(700);
+                    setOpenMenu(openMenu === "view" ? null : "view");
+                  }}
+                  className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
+                    openMenu === "view"
+                      ? "bg-[#1C1B18] text-[#FAF8F3]"
+                      : "hover:bg-[#1C1B18]/10"
+                  }`}
+                >
+                  {ui.menu.view}
+                </button>
+                {openMenu === "view" && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full mt-px w-56 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => applyReaderMode(!readerMode)}
+                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      <span>{ui.menu.quickReader}</span>
+                      <span style={monoStyle} className="text-[10px] opacity-65">
+                        {readerMode ? "✓" : "⇧R"}
+                      </span>
+                    </button>
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <div
+                      style={monoStyle}
+                      className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
+                    >
+                      {ui.menu.surfaceTexture}
+                    </div>
+                    {WALLPAPERS.map((wp, idx) => (
+                      <button
+                        key={wp.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          playClick(820);
+                          setWallpaperIdx(idx);
+                          setOpenMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                      >
+                        <span>{wp.name}</span>
+                        {wallpaperIdx === idx && <span>✓</span>}
+                      </button>
+                    ))}
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        playClick(760);
+                        setShowNote((s) => !s);
+                        setOpenMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      <span>{ui.menu.stickyNote}</span>
+                      {showNote && <span>✓</span>}
+                    </button>
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <div
+                      style={monoStyle}
+                      className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
+                    >
+                      {ui.menu.language}
+                    </div>
+                    {[
+                      { id: "en", label: "English (EN)" },
+                      { id: "es", label: "Español (ES)" },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          applyLanguage(item.id);
+                          setOpenMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                      >
+                        <span>{item.label}</span>
+                        {lang === item.id && <span>✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-expanded={openMenu === "apps"}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    playClick(700);
+                    setOpenMenu(openMenu === "apps" ? null : "apps");
+                  }}
+                  className={`px-2.5 py-0.5 text-[12px] cursor-pointer ${
+                    openMenu === "apps"
+                      ? "bg-[#1C1B18] text-[#FAF8F3]"
+                      : "hover:bg-[#1C1B18]/10"
+                  }`}
+                >
+                  {ui.menu.apps}
+                </button>
+                {openMenu === "apps" && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                  >
+                    {apps.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          openTargetApp(a.id);
+                          setOpenMenu(null);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                      >
+                        <span>{a.label}</span>
+                        {windows[a.id]?.open && (
+                          <span className="text-[10px]">
+                            {windows[a.id].minimized ? "○" : "●"}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                    <div className="my-1 border-t border-[#1C1B18]/15" />
+                    <div
+                      style={monoStyle}
+                      className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
+                    >
+                      {ui.menu.deskAccessories}
+                    </div>
+                    {deskAccessories
+                      .filter((da) => da.menuGroup === "apps")
+                      .map((da) => (
+                        <button
+                          key={da.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            openTargetApp(da.id);
+                            setOpenMenu(null);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                        >
+                          <span>{da.label}</span>
+                          {windows[da.id]?.open && (
+                            <span className="text-[10px] text-[#C24E27]">●</span>
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Menubar Tray */}
+          <div style={monoStyle} className="flex items-center gap-1.5 sm:gap-2.5 text-[11px]">
+            <span className="hidden xl:inline-flex items-center gap-1.5 text-[#C24E27] font-medium">
+              <span className="w-1.5 h-1.5 bg-[#C24E27]" />
+              <span>{profile.statusBadge}</span>
+            </span>
+
+            {/* Desktop OS | Quick Reader Segmented Switcher */}
+            <div
+              role="group"
+              aria-label={ui.menu.quickReader}
+              className="hidden md:inline-flex items-center border border-[#1C1B18] text-[10px] leading-none"
+            >
+              <button
+                type="button"
+                onClick={() => applyReaderMode(false)}
+                aria-pressed={!readerMode}
+                className={`px-2 py-0.5 cursor-pointer transition-colors ${
+                  !readerMode
+                    ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
+                    : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+                }`}
+              >
+                {ui.menu.modeDesktop}
+              </button>
+              <button
+                type="button"
+                onClick={() => applyReaderMode(true)}
+                aria-pressed={readerMode}
+                className={`px-2 py-0.5 border-l border-[#1C1B18] cursor-pointer transition-colors ${
+                  readerMode
+                    ? "bg-[#C24E27] text-[#FAF8F3] font-semibold"
+                    : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+                }`}
+              >
+                {ui.menu.modeReader}
+              </button>
+            </div>
+
+            {/* Quick Launch trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                playClick(800);
+                setOpenMenu(null);
+                setQuickQuery("");
+                setQuickSelectedIdx(0);
+                setQuickLaunchOpen(true);
+              }}
+              aria-label="Open Quick Launch (Cmd/Ctrl+K)"
+              className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#1C1B18]/30 bg-[#EFECE3] text-[10px] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+            >
+              <Search size={10} />
+              <span>⌘K</span>
+            </button>
+
+            {/* Bilingual EN | ES Switcher */}
+            <div
+              role="group"
+              aria-label={ui.menu.language}
+              className="inline-flex items-center border border-[#1C1B18] text-[10px] leading-none"
+            >
+              <button
+                type="button"
+                onClick={() => applyLanguage("en")}
+                aria-pressed={lang === "en"}
+                className={`px-1.5 py-0.5 cursor-pointer transition-colors ${
+                  lang === "en"
+                    ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
+                    : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => applyLanguage("es")}
+                aria-pressed={lang === "es"}
+                className={`px-1.5 py-0.5 border-l border-[#1C1B18] cursor-pointer transition-colors ${
+                  lang === "es"
+                    ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
+                    : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+                }`}
+              >
+                ES
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleSetSfx(!sfx)}
+              aria-label={sfx ? ui.menu.muteSfx : ui.menu.enableSfx}
+              className="p-0.5 hover:bg-[#1C1B18]/10 cursor-pointer"
+            >
+              {sfx ? <Volume2 size={13} /> : <VolumeX size={13} />}
+            </button>
+            <span className="text-[#1C1B18] hidden sm:inline">{clock}</span>
+          </div>
+        </header>
+
+        {/* QUICK READER MODE (#reader — mounted with hidden for static SEO) */}
+        <QuickReaderView
+          data={localeData}
+          active={readerMode}
+          onExitReader={() => applyReaderMode(false)}
+          onInspectProject={(projectId, tab) => openProjectTarget(projectId, tab)}
+          onOpenApp={(appId) => openTargetApp(appId)}
+          onCopyEmail={handleCopyEmail}
+          copied={copied}
+          onPrint={handlePrintCv}
+        />
+
+        {/* DESKTOP WORKSPACE (md+, hidden while Quick Reader Mode is active) */}
+        <main
+          aria-label="SergioOS Desktop Workspace"
+          hidden={readerMode}
+          aria-hidden={readerMode}
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setSelectedIcon(null);
+          }}
+          className={
+            readerMode
+              ? "hidden"
+              : "hidden md:block relative h-[calc(100dvh-1.75rem)] w-full overflow-hidden"
+          }
+        >
+          <div
+            aria-hidden="true"
+            style={monoStyle}
+            className={`pointer-events-none absolute right-6 bottom-5 text-[10px] uppercase tracking-[0.14em] ${
+              wallpaper.dark ? "text-[#FAF8F3]/25" : "text-[#1C1B18]/30"
+            }`}
+          >
+            SERGIO SÁNCHEZ · MADRID · REV 2026
+          </div>
+
+          {/* Classic Butter-Yellow Draggable Desktop Sticky Note (positioned below Terminal) */}
+          {showNote && (
+            <aside
+              aria-label={ui.note.title}
+              style={{ left: notePos.x, top: notePos.y, width: NOTE_WIDTH }}
+              className="absolute bg-[#F5E9AA] border border-[#1C1B18]/80 shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18] z-10"
+            >
+              <div
+                onPointerDown={startDragNote}
+                title={ui.note.dragHint}
+                className="h-5 px-2 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex items-center justify-between cursor-grab active:cursor-grabbing"
+              >
+                <span
+                  style={monoStyle}
+                  className="text-[9px] uppercase tracking-wider text-[#5A5226]"
+                >
+                  {ui.note.title}
+                </span>
+                <button
+                  type="button"
+                  aria-label={ui.note.hide}
+                  onClick={() => {
+                    playClick(520);
+                    setShowNote(false);
+                  }}
+                  className="w-3 h-3 border border-[#1C1B18]/40 text-[9px] leading-none flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#F5E9AA] cursor-pointer"
                 >
                   ×
                 </button>
-
-                <span
-                  style={monoStyle}
-                  className={`px-3 py-0.5 text-[11px] font-medium truncate ${
-                    isActive
-                      ? "bg-[#FAF8F3] text-[#1C1B18]"
-                      : "bg-[#E7E3D9] text-[#6B675D]"
-                  }`}
-                >
-                  {app.title}
-                </span>
-
-                <div className="flex items-center gap-1 shrink-0">
+              </div>
+              <div className="p-3 text-[11.5px] leading-[1.52] space-y-1.5 select-text">
+                <p className="font-semibold">{ui.note.heading}</p>
+                <p className="text-[#3C371C]">
+                  {ui.note.bodyBefore}{" "}
                   <button
                     type="button"
-                    aria-label={
-                      win.shaded
-                        ? `${ui.window.unshade} ${app.title}`
-                        : `${ui.window.shade} ${app.title}`
-                    }
-                    title={win.shaded ? ui.window.unshade : ui.window.shade}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => toggleShade(app.id)}
-                    className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                    onClick={() => {
+                      playClick(800);
+                      setQuickQuery("");
+                      setQuickSelectedIdx(0);
+                      setQuickLaunchOpen(true);
+                    }}
+                    style={monoStyle}
+                    className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
                   >
-                    {win.shaded ? "+" : "–"}
-                  </button>
+                    ⌘K
+                  </button>{" "}
+                  {ui.note.bodyMid}{" "}
                   <button
                     type="button"
-                    aria-label={
-                      win.maximized
-                        ? `${ui.window.restore} ${app.title}`
-                        : `${ui.window.maximize} ${app.title}`
-                    }
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => toggleMaximize(app.id)}
-                    className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                    onClick={() => focusWindow("systems")}
+                    style={monoStyle}
+                    className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
                   >
-                    <span className="w-2 h-2 border border-current block" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Window Body (mounted with hidden when shaded so DOM stays intact) */}
-              <div
-                hidden={win.shaded}
-                className={`flex-1 overflow-hidden select-text ${
-                  win.shaded ? "hidden" : "block"
-                }`}
-              >
-                {renderApp(app.id, "desktop")}
-              </div>
-
-              {/* Classic System 7 Size Box (Bottom-Right Resize Handle) */}
-              {!win.maximized && !win.shaded && (
+                    open systems
+                  </button>{" "}
+                  {ui.note.bodyAfter}
+                </p>
                 <button
                   type="button"
-                  aria-label={`${ui.window.resize} ${app.title}`}
-                  onPointerDown={(e) => startResizeWindow(app.id, e)}
-                  className="absolute bottom-0 right-0 w-3.5 h-3.5 cursor-nwse-resize z-20 flex items-end justify-end p-[2px] bg-[#EFECE3]/90 border-t border-l border-[#1C1B18]/35 hover:bg-[#1C1B18] group"
+                  onClick={handleCopyEmail}
+                  style={monoStyle}
+                  className="inline-flex items-center gap-1.5 pt-0.5 text-[10.5px] font-medium underline underline-offset-2 text-[#1C1B18] hover:text-[#C24E27] cursor-pointer"
                 >
-                  <svg
-                    viewBox="0 0 10 10"
-                    className="w-2.5 h-2.5 text-[#1C1B18]/70 group-hover:text-[#FAF8F3]"
-                    aria-hidden="true"
-                  >
-                    <line x1="2" y1="9" x2="9" y2="2" stroke="currentColor" strokeWidth="1.2" />
-                    <line x1="5" y1="9" x2="9" y2="5" stroke="currentColor" strokeWidth="1.2" />
-                    <line x1="8" y1="9" x2="9" y2="8" stroke="currentColor" strokeWidth="1.2" />
-                  </svg>
+                  {copied ? <Check size={11} /> : <Copy size={11} />}
+                  <span>{copied ? ui.note.copiedCta : ui.note.copyCta}</span>
                 </button>
-              )}
-            </section>
-          );
-        })}
+              </div>
+            </aside>
+          )}
 
-        {/* Crisp Archival Platinum Taskbar Dock */}
-        <nav
-          aria-label={ui.window.dockAria}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40"
-        >
-          <div className="flex items-center gap-1 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
+          {/* Right-Edge Column of Strictly 6 Fixed Hand-Crafted Desktop Icons */}
+          <div className="absolute right-5 top-4 flex flex-col gap-3 z-10">
             {apps.map((app) => {
               const Icon = app.Icon;
-              const win = windows[app.id];
-              const isOpen = win.open;
-              const isMin = win.minimized;
-              const isAct = focusedId === app.id && isOpen && !isMin;
+              const isSel = selectedIcon === app.id;
               return (
                 <button
                   key={app.id}
                   type="button"
-                  onClick={() => handleDockClick(app.id)}
-                  title={app.title}
-                  aria-pressed={isAct}
-                  className={`relative px-2.5 py-1.5 flex items-center gap-2 text-xs transition-colors cursor-pointer ${
-                    isAct
-                      ? "bg-[#1C1B18] text-[#FAF8F3]"
-                      : isMin
-                      ? "text-[#1C1B18]/70 bg-[#EFECE3]/70 hover:bg-[#EAE6DC]"
-                      : "text-[#1C1B18] hover:bg-[#EAE6DC]"
-                  }`}
+                  onClick={() => focusWindow(app.id)}
+                  className="group flex flex-col items-center gap-1 w-[84px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C24E27]"
                 >
-                  <Icon className="w-5 h-5 shrink-0" />
-                  <span style={monoStyle} className="text-[11px]">
+                  <span className="transition-transform duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0">
+                    <Icon className="w-10 h-10" />
+                  </span>
+                  <span
+                    style={monoStyle}
+                    className={`px-1.5 py-0.5 text-[10.5px] leading-tight transition-colors ${
+                      isSel
+                        ? "bg-[#1C1B18] text-[#FAF8F3]"
+                        : wallpaper.dark
+                        ? "text-[#FAF8F3] bg-[#1C1B18]/75 group-hover:bg-[#1C1B18]"
+                        : "text-[#1C1B18] bg-[#FAF8F3]/80 group-hover:bg-[#FAF8F3]"
+                    }`}
+                  >
                     {app.label}
                   </span>
-                  {isOpen && !isAct && (
-                    <span
-                      className={`w-1.5 h-1.5 shrink-0 ${
-                        isMin
-                          ? "border border-[#C24E27] bg-transparent"
-                          : "bg-[#C24E27]"
-                      }`}
-                    />
-                  )}
                 </button>
               );
             })}
           </div>
-        </nav>
-      </main>
 
-      {/* COHESIVE MOBILE ARCHIVAL OS (<md, 390×844) */}
-      <div className="md:hidden min-h-[calc(100dvh-1.75rem)] pb-16">
-        {mobileApp ? (
-          <div className="h-[calc(100dvh-5.5rem)] m-1.5 flex flex-col bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
-            <div
-              className="h-10 px-2 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2 shrink-0"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(to bottom, rgba(28,27,24,0.18) 0px, rgba(28,27,24,0.18) 1px, transparent 1px, transparent 3px)",
-                backgroundSize: "100% 18px",
-                backgroundPosition: "center",
-                backgroundRepeat: "no-repeat",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  playClick(560);
-                  setMobileApp(null);
+          {/* Classic Archival Draggable & Resizable Windows (Core 6 + Desk Accessories) */}
+          {allWindows.map((app) => {
+            const win = windows[app.id];
+            if (!win) return null;
+            const isVisible = win.open && !win.minimized;
+            const isActive = focusedId === app.id && isVisible;
+            const isDA = Boolean(app.da);
+
+            const frameStyle = win.maximized
+              ? {
+                  left: 14,
+                  top: 12,
+                  width: "calc(100% - 118px)",
+                  height: "calc(100% - 76px)",
+                  zIndex: win.z,
+                }
+              : {
+                  left: win.x,
+                  top: win.y,
+                  width: win.w,
+                  height: win.shaded ? 32 : win.h,
+                  zIndex: win.z,
+                };
+
+            return (
+              <section
+                key={app.id}
+                role="dialog"
+                aria-label={app.title}
+                aria-hidden={!isVisible}
+                hidden={!isVisible}
+                onPointerDown={() => {
+                  if (focusedId !== app.id) focusWindow(app.id);
                 }}
-                style={monoStyle}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] font-medium text-[#1C1B18] cursor-pointer"
+                style={frameStyle}
+                className={`absolute ${
+                  isVisible ? "flex" : "hidden"
+                } flex-col bg-[#FAF8F3] border transition-shadow ${
+                  isActive
+                    ? "border-[#1C1B18] shadow-[5px_5px_0px_rgba(28,27,24,0.20)]"
+                    : "border-[#1C1B18]/65 shadow-[2px_2px_0px_rgba(28,27,24,0.09)]"
+                }`}
               >
-                <ArrowLeft size={12} />
-                <span>{ui.mobile.desktopBack}</span>
-              </button>
-              <span
-                style={monoStyle}
-                className="px-2.5 py-0.5 bg-[#FAF8F3] text-[11px] font-medium text-[#1C1B18] truncate"
-              >
-                {apps.find((a) => a.id === mobileApp)?.label}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  playClick(800);
-                  setQuickQuery("");
-                  setQuickSelectedIdx(0);
-                  setQuickLaunchOpen(true);
-                }}
-                aria-label="Quick Launch"
-                style={monoStyle}
-                className="inline-flex items-center gap-1 px-2 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] text-[#1C1B18] cursor-pointer"
-              >
-                <Search size={11} />
-              </button>
-            </div>
-            <div className="flex-1 overflow-hidden select-text">
-              {renderApp(mobileApp, "mobile")}
-            </div>
-          </div>
-        ) : (
-          <div className="p-3 space-y-3">
-            {/* Archival Identity Card (<h1> + FIG.01 + Direct CTAs) */}
-            <section
-              aria-label="Profile overview"
-              className="bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18]"
-            >
-              <div className="px-3 py-1.5 bg-[#EFECE3] border-b border-[#1C1B18]/25 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span
-                  style={monoStyle}
-                  className="text-[9.5px] uppercase tracking-wider text-[#57544B]"
+                {/* Classic System 7 Titlebar */}
+                <div
+                  onPointerDown={(e) => startDragWindow(app.id, e)}
+                  onDoubleClick={(e) => {
+                    if (e.target.closest("button")) return;
+                    toggleShade(app.id);
+                  }}
+                  className={`h-8 px-2.5 ${
+                    win.shaded ? "" : "border-b border-[#1C1B18]"
+                  } flex items-center justify-between gap-2 shrink-0 select-none ${
+                    win.maximized
+                      ? "cursor-default"
+                      : "cursor-grab active:cursor-grabbing"
+                  } ${isActive ? "bg-[#F3F0E7]" : "bg-[#E7E3D9]"}`}
+                  style={
+                    isActive
+                      ? {
+                          backgroundImage:
+                            "repeating-linear-gradient(to bottom, rgba(28,27,24,0.22) 0px, rgba(28,27,24,0.22) 1px, transparent 1px, transparent 3px)",
+                          backgroundSize: "100% 18px",
+                          backgroundPosition: "center",
+                          backgroundRepeat: "no-repeat",
+                        }
+                      : undefined
+                  }
                 >
-                  {ui.mobile.headerTag}
-                </span>
-                <span
-                  style={monoStyle}
-                  className="text-[9.5px] text-[#C24E27] font-semibold uppercase"
-                >
-                  ■ {profile.statusBadge}
-                </span>
-              </div>
+                  <button
+                    type="button"
+                    aria-label={`${ui.window.close} ${app.title}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => closeWindow(app.id)}
+                    className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] hover:border-[#C24E27] transition-colors cursor-pointer shrink-0"
+                  >
+                    ×
+                  </button>
 
-              <div className="p-3.5 space-y-3">
-                <div className="flex items-start gap-3">
-                  <figure className="shrink-0 w-[62px]">
-                    <div className="p-1 bg-white border border-[#1C1B18]/30 shadow-[2px_2px_0px_rgba(28,27,24,0.1)]">
-                      <Image
-                        src="/profile.webp"
-                        alt={profile.shortName}
-                        width={62}
-                        height={82}
-                        preload
-                        className="w-full aspect-[3/4] object-cover object-top"
-                      />
-                    </div>
-                    <figcaption
-                      style={monoStyle}
-                      className="mt-1 text-[8.5px] uppercase tracking-wider text-[#757166] text-center"
-                    >
-                      FIG.01
-                    </figcaption>
-                  </figure>
+                  <span
+                    style={monoStyle}
+                    className={`px-3 py-0.5 text-[11px] font-medium truncate ${
+                      isActive
+                        ? "bg-[#FAF8F3] text-[#1C1B18]"
+                        : "bg-[#E7E3D9] text-[#6B675D]"
+                    }`}
+                  >
+                    {app.title}
+                  </span>
 
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <MobileCardHeading
-                      style={serifStyle}
-                      className="text-[26px] leading-[1.06] tracking-[-0.015em] text-[#1C1B18]"
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={
+                        win.shaded
+                          ? `${ui.window.unshade} ${app.title}`
+                          : `${ui.window.shade} ${app.title}`
+                      }
+                      title={win.shaded ? ui.window.unshade : ui.window.shade}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => toggleShade(app.id)}
+                      className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
                     >
-                      {ui.readme.headlinePre}{" "}
-                      <em className="italic text-[#C24E27]">
-                        {ui.readme.headlineItalic}
-                      </em>{" "}
-                      {ui.readme.headlinePost}
-                    </MobileCardHeading>
-                    <p className="text-[11.5px] leading-snug text-[#45423B]">
-                      {ui.mobile.subtitle}
-                    </p>
+                      {win.shaded ? "+" : "–"}
+                    </button>
+                    {!isDA && (
+                      <button
+                        type="button"
+                        aria-label={
+                          win.maximized
+                            ? `${ui.window.restore} ${app.title}`
+                            : `${ui.window.maximize} ${app.title}`
+                        }
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => toggleMaximize(app.id)}
+                        className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                      >
+                        <span className="w-2 h-2 border border-current block" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {/* Primary Conversion Row */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openTargetApp("systems")}
-                    className="min-h-[42px] px-3 py-2 bg-[#1C1B18] text-[#FAF8F3] text-xs font-medium hover:bg-[#C24E27] transition-colors cursor-pointer"
-                  >
-                    {ui.mobile.primaryCta}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openTargetApp("readme")}
-                    className="min-h-[42px] px-3 py-2 bg-[#EFECE3] border border-[#1C1B18] text-[#1C1B18] text-xs font-medium cursor-pointer"
-                  >
-                    {ui.mobile.secondaryCta}
-                  </button>
-                </div>
-
-                {/* Contact & External Links Strip (GitHub conditional) */}
+                {/* Window Body (mounted with hidden when shaded so DOM stays intact) */}
                 <div
-                  style={monoStyle}
-                  className={`grid gap-2 text-[11px] ${
-                    profile.github ? "grid-cols-3" : "grid-cols-2"
+                  hidden={win.shaded}
+                  className={`flex-1 overflow-hidden select-text ${
+                    win.shaded ? "hidden" : "block"
                   }`}
                 >
+                  {renderApp(app.id, "desktop")}
+                </div>
+
+                {/* Classic System 7 Size Box (Bottom-Right Resize Handle, omitted on fixed DAs) */}
+                {!isDA && !win.maximized && !win.shaded && (
                   <button
                     type="button"
-                    onClick={handleCopyEmail}
-                    className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18] cursor-pointer"
+                    aria-label={`${ui.window.resize} ${app.title}`}
+                    onPointerDown={(e) => startResizeWindow(app.id, e)}
+                    className="absolute bottom-0 right-0 w-3.5 h-3.5 cursor-nwse-resize z-20 flex items-end justify-end p-[2px] bg-[#EFECE3]/90 border-t border-l border-[#1C1B18]/35 hover:bg-[#1C1B18] group"
                   >
-                    {copied ? (
-                      <>
-                        <Check size={12} className="text-[#C24E27]" />
-                        <span className="text-[#C24E27]">{ui.readme.copied}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={12} />
-                        <span>{ui.readme.copyEmail}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <a
-                    href={profile.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
-                  >
-                    <span>LinkedIn</span>
-                    <ArrowUpRight size={12} />
-                  </a>
-
-                  {profile.github ? (
-                    <a
-                      href={profile.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
+                    <svg
+                      viewBox="0 0 10 10"
+                      className="w-2.5 h-2.5 text-[#1C1B18]/70 group-hover:text-[#FAF8F3]"
+                      aria-hidden="true"
                     >
-                      <span>GitHub</span>
-                      <ArrowUpRight size={12} />
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </section>
+                      <line x1="2" y1="9" x2="9" y2="2" stroke="currentColor" strokeWidth="1.2" />
+                      <line x1="5" y1="9" x2="9" y2="5" stroke="currentColor" strokeWidth="1.2" />
+                      <line x1="8" y1="9" x2="9" y2="8" stroke="currentColor" strokeWidth="1.2" />
+                    </svg>
+                  </button>
+                )}
+              </section>
+            );
+          })}
 
-            {/* Symmetric Mobile App Grid (4 core 2×2 + full-width Mail Dispatch) */}
-            <div className="grid grid-cols-2 gap-2.5">
+          {/* Crisp Archival Platinum Taskbar Dock (Strictly 6 Fixed Apps) */}
+          <nav
+            aria-label={ui.window.dockAria}
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40"
+          >
+            <div className="flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
               {apps.map((app) => {
                 const Icon = app.Icon;
-                const isWide = app.id === "contact";
+                const win = windows[app.id];
+                const isOpen = win?.open;
+                const isMin = win?.minimized;
+                const isAct = focusedId === app.id && isOpen && !isMin;
                 return (
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => openTargetApp(app.id)}
-                    className={`${
-                      isWide
-                        ? "col-span-2 flex-row items-center justify-between py-3 px-3.5"
-                        : "flex-col items-start min-h-[90px] p-3.5"
-                    } bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex gap-2.5 text-left transition-all cursor-pointer`}
+                    onClick={() => handleDockClick(app.id)}
+                    title={app.title}
+                    aria-pressed={isAct}
+                    className={`relative px-2 py-1.5 flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
+                      isAct
+                        ? "bg-[#1C1B18] text-[#FAF8F3]"
+                        : isMin
+                        ? "text-[#1C1B18]/70 bg-[#EFECE3]/70 hover:bg-[#EAE6DC]"
+                        : "text-[#1C1B18] hover:bg-[#EAE6DC]"
+                    }`}
                   >
-                    <div
-                      className={`flex ${
-                        isWide ? "items-center gap-3" : "flex-col items-start gap-2"
-                      }`}
+                    <Icon className="w-5 h-5 shrink-0" />
+                    <span style={monoStyle} className="text-[11px]">
+                      {app.label}
+                    </span>
+                    {isOpen && !isAct && (
+                      <span
+                        className={`w-1.5 h-1.5 shrink-0 ${
+                          isMin
+                            ? "border border-[#C24E27] bg-transparent"
+                            : "bg-[#C24E27]"
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </main>
+
+        {/* COHESIVE MOBILE ARCHIVAL OS (<md, 390×844, hidden while Quick Reader is active) */}
+        <div
+          hidden={readerMode}
+          aria-hidden={readerMode}
+          className={
+            readerMode ? "hidden" : "md:hidden min-h-[calc(100dvh-1.75rem)] pb-16"
+          }
+        >
+          {mobileApp ? (
+            <div className="h-[calc(100dvh-5.5rem)] m-1.5 flex flex-col bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
+              <div
+                className="h-10 px-2 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2 shrink-0"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(to bottom, rgba(28,27,24,0.18) 0px, rgba(28,27,24,0.18) 1px, transparent 1px, transparent 3px)",
+                  backgroundSize: "100% 18px",
+                  backgroundPosition: "center",
+                  backgroundRepeat: "no-repeat",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick(560);
+                    setMobileApp(null);
+                  }}
+                  style={monoStyle}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] font-medium text-[#1C1B18] cursor-pointer"
+                >
+                  <ArrowLeft size={12} />
+                  <span>{ui.mobile.desktopBack}</span>
+                </button>
+                <span
+                  style={monoStyle}
+                  className="px-2.5 py-0.5 bg-[#FAF8F3] text-[11px] font-medium text-[#1C1B18] truncate"
+                >
+                  {activeMobileMeta?.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => applyReaderMode(true)}
+                  style={monoStyle}
+                  className="px-2 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] text-[#C24E27] font-medium cursor-pointer shrink-0"
+                >
+                  {ui.mobile.readerShort}
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden select-text">
+                {renderApp(mobileApp, "mobile")}
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 space-y-3">
+              {/* Archival Identity Card (<h1> + FIG.01 + Direct Quick Reader & CV.pdf CTAs) */}
+              <section
+                aria-label="Profile overview"
+                className="bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18]"
+              >
+                <div className="px-3 py-1.5 bg-[#EFECE3] border-b border-[#1C1B18]/25 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span
+                    style={monoStyle}
+                    className="text-[9.5px] uppercase tracking-wider text-[#57544B]"
+                  >
+                    {ui.mobile.headerTag}
+                  </span>
+                  <span
+                    style={monoStyle}
+                    className="text-[9.5px] text-[#C24E27] font-semibold uppercase"
+                  >
+                    ■ {profile.statusBadge}
+                  </span>
+                </div>
+
+                <div className="p-3.5 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <figure className="shrink-0 w-[62px]">
+                      <div className="p-1 bg-white border border-[#1C1B18]/30 shadow-[2px_2px_0px_rgba(28,27,24,0.1)]">
+                        <Image
+                          src="/profile.webp"
+                          alt={profile.shortName}
+                          width={62}
+                          height={82}
+                          preload
+                          className="w-full aspect-[3/4] object-cover object-top"
+                        />
+                      </div>
+                      <figcaption
+                        style={monoStyle}
+                        className="mt-1 text-[8.5px] uppercase tracking-wider text-[#757166] text-center"
+                      >
+                        FIG.01
+                      </figcaption>
+                    </figure>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <MobileCardHeading
+                        style={serifStyle}
+                        className="text-[26px] leading-[1.06] tracking-[-0.015em] text-[#1C1B18]"
+                      >
+                        {ui.readme.headlinePre}{" "}
+                        <em className="italic text-[#C24E27]">
+                          {ui.readme.headlineItalic}
+                        </em>{" "}
+                        {ui.readme.headlinePost}
+                      </MobileCardHeading>
+                      <p className="text-[11.5px] leading-snug text-[#45423B]">
+                        {ui.mobile.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Primary Conversion Row: Quick Reader (20s) + CV.pdf */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => applyReaderMode(true)}
+                      className="min-h-[42px] px-3 py-2 bg-[#1C1B18] text-[#FAF8F3] text-xs font-medium hover:bg-[#C24E27] transition-colors cursor-pointer"
                     >
-                      <Icon className={isWide ? "w-8 h-8 shrink-0" : "w-9 h-9"} />
+                      {ui.mobile.primaryCta}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openTargetApp("cv")}
+                      className="min-h-[42px] px-3 py-2 bg-[#EFECE3] border border-[#1C1B18] text-[#1C1B18] text-xs font-medium cursor-pointer"
+                    >
+                      {ui.mobile.secondaryCta}
+                    </button>
+                  </div>
+
+                  {/* Contact & External Links Strip (GitHub conditional) */}
+                  <div
+                    style={monoStyle}
+                    className={`grid gap-2 text-[11px] ${
+                      profile.github ? "grid-cols-3" : "grid-cols-2"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18] cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check size={12} className="text-[#C24E27]" />
+                          <span className="text-[#C24E27]">{ui.readme.copied}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          <span>{ui.readme.copyEmail}</span>
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href={profile.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
+                    >
+                      <span>LinkedIn</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+
+                    {profile.github ? (
+                      <a
+                        href={profile.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
+                      >
+                        <span>GitHub</span>
+                        <ArrowUpRight size={12} />
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              {/* Strictly Symmetric 2×3 Mobile App Grid (6 Core Apps) */}
+              <div className="grid grid-cols-2 gap-2.5">
+                {apps.map((app) => {
+                  const Icon = app.Icon;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => openTargetApp(app.id)}
+                      className="flex flex-col items-start min-h-[90px] p-3.5 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none gap-2 text-left transition-all cursor-pointer"
+                    >
+                      <Icon className="w-9 h-9" />
                       <div>
                         <div
                           style={monoStyle}
@@ -2038,242 +2513,247 @@ export default function SergioOS({ initialData }) {
                           {app.label}
                         </div>
                         <div className="text-[11px] text-[#6B675D]">
-                          {isWide ? ui.mobile.openMail : app.subtitle}
+                          {app.subtitle}
                         </div>
                       </div>
-                    </div>
-                    {isWide && (
-                      <span
-                        style={monoStyle}
-                        className="text-[10px] text-[#C24E27] font-semibold shrink-0"
-                      >
-                        →
-                      </span>
-                    )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact System Utility Bar (Surface, Desk Accessories / Prefs, Quick Launch) */}
+              <div className="h-10 px-3 bg-[#EFECE3] border border-[#1C1B18] flex items-center justify-between gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={cycleWallpaper}
+                  style={monoStyle}
+                  className="text-[#1C1B18] hover:text-[#C24E27] cursor-pointer truncate"
+                >
+                  {ui.mobile.surfaceLabel}: <strong>{wallpaper.name}</strong>
+                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openTargetApp("control")}
+                    style={monoStyle}
+                    className="px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/40 text-[10px] text-[#1C1B18] cursor-pointer"
+                  >
+                    {ui.mobile.controlLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick(800);
+                      setQuickQuery("");
+                      setQuickSelectedIdx(0);
+                      setQuickLaunchOpen(true);
+                    }}
+                    style={monoStyle}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/40 text-[10px] text-[#1C1B18] cursor-pointer"
+                  >
+                    <Search size={10} />
+                    <span>⌘K</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Single-line collapsible micro-note */}
+              {showNote && (
+                <div className="px-3 py-2 bg-[#F5E9AA] border border-[#1C1B18]/65 flex items-center justify-between gap-2 text-[11px] text-[#3C371C]">
+                  <span>{ui.mobile.tapHint}</span>
+                  <button
+                    type="button"
+                    aria-label={ui.note.hide}
+                    onClick={() => setShowNote(false)}
+                    className="px-1 border border-[#1C1B18]/35 text-[10px] leading-none cursor-pointer shrink-0"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Fixed Bottom Mobile Dock (Strictly 6 Fixed Apps for 1-tap switching) */}
+          <nav
+            aria-label={ui.window.dockAria}
+            className="fixed bottom-0 inset-x-0 z-40 bg-[#EFECE3] border-t border-[#1C1B18] pb-[env(safe-area-inset-bottom)]"
+          >
+            <div className="grid grid-cols-6 h-12">
+              {apps.map((app) => {
+                const Icon = app.Icon;
+                const isAct = mobileApp === app.id;
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => {
+                      playClick(760);
+                      setMobileApp(isAct ? null : app.id);
+                    }}
+                    aria-pressed={isAct}
+                    className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border-r last:border-r-0 border-[#1C1B18]/15 ${
+                      isAct
+                        ? "bg-[#1C1B18] text-[#FAF8F3]"
+                        : "text-[#1C1B18] active:bg-[#E2DDD0]"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span style={monoStyle} className="text-[9px] leading-none">
+                      {app.short}
+                    </span>
                   </button>
                 );
               })}
             </div>
+          </nav>
+        </div>
 
-            {/* Compact System Utility Bar */}
-            <div className="h-10 px-3 bg-[#EFECE3] border border-[#1C1B18] flex items-center justify-between gap-2 text-[11px]">
-              <button
-                type="button"
-                onClick={cycleWallpaper}
-                style={monoStyle}
-                className="text-[#1C1B18] hover:text-[#C24E27] cursor-pointer truncate"
-              >
-                {ui.mobile.surfaceLabel}: <strong>{wallpaper.name}</strong>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playClick(800);
-                  setQuickQuery("");
-                  setQuickSelectedIdx(0);
-                  setQuickLaunchOpen(true);
+        {/* QUICK LAUNCH COMMAND PALETTE (Cmd/Ctrl + K) */}
+        {quickLaunchOpen && (
+          <div
+            onPointerDown={(e) => {
+              if (e.target === e.currentTarget) setQuickLaunchOpen(false);
+            }}
+            className="fixed inset-0 z-[100] bg-[#1C1B18]/30 flex items-start justify-center pt-[12vh] px-4"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={ui.quickLaunch.title}
+              className="w-full max-w-lg bg-[#FAF8F3] border border-[#1C1B18] shadow-[6px_6px_0px_rgba(28,27,24,0.24)] overflow-hidden"
+            >
+              {/* System 7 Pinstripe Palette Header */}
+              <div
+                className="h-7 px-2.5 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(to bottom, rgba(28,27,24,0.22) 0px, rgba(28,27,24,0.22) 1px, transparent 1px, transparent 3px)",
+                  backgroundSize: "100% 16px",
+                  backgroundPosition: "center",
+                  backgroundRepeat: "no-repeat",
                 }}
-                style={monoStyle}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/40 text-[10px] text-[#1C1B18] cursor-pointer shrink-0"
               >
-                <Search size={10} />
-                <span>⌘K</span>
-              </button>
-            </div>
-
-            {/* Single-line collapsible micro-note */}
-            {showNote && (
-              <div className="px-3 py-2 bg-[#F5E9AA] border border-[#1C1B18]/65 flex items-center justify-between gap-2 text-[11px] text-[#3C371C]">
-                <span>{ui.mobile.tapHint}</span>
                 <button
                   type="button"
-                  aria-label={ui.note.hide}
-                  onClick={() => setShowNote(false)}
-                  className="px-1 border border-[#1C1B18]/35 text-[10px] leading-none cursor-pointer shrink-0"
+                  aria-label="Close Quick Launch"
+                  onClick={() => setQuickLaunchOpen(false)}
+                  className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] cursor-pointer"
                 >
                   ×
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Fixed Bottom Mobile Dock (1-tap app switching) */}
-        <nav
-          aria-label={ui.window.dockAria}
-          className="fixed bottom-0 inset-x-0 z-40 bg-[#EFECE3] border-t border-[#1C1B18] pb-[env(safe-area-inset-bottom)]"
-        >
-          <div className="grid grid-cols-5 h-12">
-            {apps.map((app) => {
-              const Icon = app.Icon;
-              const isAct = mobileApp === app.id;
-              return (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => {
-                    playClick(760);
-                    setMobileApp(isAct ? null : app.id);
-                  }}
-                  aria-pressed={isAct}
-                  className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border-r last:border-r-0 border-[#1C1B18]/15 ${
-                    isAct
-                      ? "bg-[#1C1B18] text-[#FAF8F3]"
-                      : "text-[#1C1B18] active:bg-[#E2DDD0]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span style={monoStyle} className="text-[9.5px] leading-none">
-                    {app.short}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </div>
-
-      {/* QUICK LAUNCH COMMAND PALETTE (Cmd/Ctrl + K) */}
-      {quickLaunchOpen && (
-        <div
-          onPointerDown={(e) => {
-            if (e.target === e.currentTarget) setQuickLaunchOpen(false);
-          }}
-          className="fixed inset-0 z-[100] bg-[#1C1B18]/30 flex items-start justify-center pt-[12vh] px-4"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={ui.quickLaunch.title}
-            className="w-full max-w-lg bg-[#FAF8F3] border border-[#1C1B18] shadow-[6px_6px_0px_rgba(28,27,24,0.24)] overflow-hidden"
-          >
-            {/* System 7 Pinstripe Palette Header */}
-            <div
-              className="h-7 px-2.5 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(to bottom, rgba(28,27,24,0.22) 0px, rgba(28,27,24,0.22) 1px, transparent 1px, transparent 3px)",
-                backgroundSize: "100% 16px",
-                backgroundPosition: "center",
-                backgroundRepeat: "no-repeat",
-              }}
-            >
-              <button
-                type="button"
-                aria-label="Close Quick Launch"
-                onClick={() => setQuickLaunchOpen(false)}
-                className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] cursor-pointer"
-              >
-                ×
-              </button>
-              <span
-                style={monoStyle}
-                className="px-2.5 py-0.5 bg-[#FAF8F3] text-[10.5px] font-medium text-[#1C1B18]"
-              >
-                {ui.quickLaunch.title}
-              </span>
-              <span className="w-4" />
-            </div>
-
-            {/* Search Input */}
-            <div className="px-3.5 py-2.5 border-b border-[#1C1B18]/20 bg-[#FAF8F3] flex items-center gap-2.5">
-              <Search size={14} className="text-[#757166] shrink-0" />
-              <input
-                ref={quickInputRef}
-                type="text"
-                value={quickQuery}
-                onChange={(e) => {
-                  setQuickQuery(e.target.value);
-                  setQuickSelectedIdx(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setQuickSelectedIdx((i) =>
-                      quickLaunchItems.length
-                        ? (i + 1) % quickLaunchItems.length
-                        : 0
-                    );
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setQuickSelectedIdx((i) =>
-                      quickLaunchItems.length
-                        ? (i - 1 + quickLaunchItems.length) %
-                          quickLaunchItems.length
-                        : 0
-                    );
-                  } else if (e.key === "Enter") {
-                    e.preventDefault();
-                    executeQuickLaunchItem(quickLaunchItems[quickSelectedIdx]);
-                  }
-                }}
-                placeholder={ui.quickLaunch.placeholder}
-                className="flex-1 bg-transparent outline-none text-xs text-[#1C1B18] placeholder:text-[#757166]"
-              />
-            </div>
-
-            {/* Filtered Results */}
-            <div className="max-h-72 overflow-y-auto divide-y divide-[#1C1B18]/10">
-              {quickLaunchItems.length === 0 ? (
-                <div
+                <span
                   style={monoStyle}
-                  className="px-4 py-6 text-center text-xs text-[#757166]"
+                  className="px-2.5 py-0.5 bg-[#FAF8F3] text-[10.5px] font-medium text-[#1C1B18]"
                 >
-                  {ui.quickLaunch.empty}
-                </div>
-              ) : (
-                quickLaunchItems.map((item, idx) => {
-                  const active = idx === quickSelectedIdx;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onMouseEnter={() => setQuickSelectedIdx(idx)}
-                      onClick={() => executeQuickLaunchItem(item)}
-                      className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[#1C1B18] text-[#FAF8F3]"
-                          : "text-[#1C1B18] hover:bg-[#EFECE3]"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-medium truncate">
-                          {item.label}
-                        </div>
-                        <div
-                          style={monoStyle}
-                          className={`text-[9.5px] uppercase tracking-wider ${
-                            active ? "text-[#E38D61]" : "text-[#757166]"
-                          }`}
-                        >
-                          {item.group}
-                        </div>
-                      </div>
-                      <span
-                        style={monoStyle}
-                        className={`text-[10.5px] shrink-0 ${
-                          active ? "text-[#FAF8F3]/80" : "text-[#757166]"
+                  {ui.quickLaunch.title}
+                </span>
+                <span className="w-4" />
+              </div>
+
+              {/* Search Input */}
+              <div className="px-3.5 py-2.5 border-b border-[#1C1B18]/20 bg-[#FAF8F3] flex items-center gap-2.5">
+                <Search size={14} className="text-[#757166] shrink-0" />
+                <input
+                  ref={quickInputRef}
+                  type="text"
+                  value={quickQuery}
+                  onChange={(e) => {
+                    setQuickQuery(e.target.value);
+                    setQuickSelectedIdx(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setQuickSelectedIdx((i) =>
+                        quickLaunchItems.length
+                          ? (i + 1) % quickLaunchItems.length
+                          : 0
+                      );
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setQuickSelectedIdx((i) =>
+                        quickLaunchItems.length
+                          ? (i - 1 + quickLaunchItems.length) %
+                            quickLaunchItems.length
+                          : 0
+                      );
+                    } else if (e.key === "Enter") {
+                      e.preventDefault();
+                      executeQuickLaunchItem(quickLaunchItems[quickSelectedIdx]);
+                    }
+                  }}
+                  placeholder={ui.quickLaunch.placeholder}
+                  className="flex-1 bg-transparent outline-none text-xs text-[#1C1B18] placeholder:text-[#757166]"
+                />
+              </div>
+
+              {/* Filtered Results */}
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#1C1B18]/10">
+                {quickLaunchItems.length === 0 ? (
+                  <div
+                    style={monoStyle}
+                    className="px-4 py-6 text-center text-xs text-[#757166]"
+                  >
+                    {ui.quickLaunch.empty}
+                  </div>
+                ) : (
+                  quickLaunchItems.map((item, idx) => {
+                    const active = idx === quickSelectedIdx;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setQuickSelectedIdx(idx)}
+                        onClick={() => executeQuickLaunchItem(item)}
+                        className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#1C1B18] text-[#FAF8F3]"
+                            : "text-[#1C1B18] hover:bg-[#EFECE3]"
                         }`}
                       >
-                        {item.meta}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium truncate">
+                            {item.label}
+                          </div>
+                          <div
+                            style={monoStyle}
+                            className={`text-[9.5px] uppercase tracking-wider ${
+                              active ? "text-[#E38D61]" : "text-[#757166]"
+                            }`}
+                          >
+                            {item.group}
+                          </div>
+                        </div>
+                        <span
+                          style={monoStyle}
+                          className={`text-[10.5px] shrink-0 ${
+                            active ? "text-[#FAF8F3]/80" : "text-[#757166]"
+                          }`}
+                        >
+                          {item.meta}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
 
-            {/* Footer Key Hint */}
-            <div
-              style={monoStyle}
-              className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D]"
-            >
-              <span>{ui.quickLaunch.hint}</span>
-              <span>{quickLaunchItems.length}</span>
+              {/* Footer Key Hint */}
+              <div
+                style={monoStyle}
+                className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D]"
+              >
+                <span>{ui.quickLaunch.hint}</span>
+                <span>{quickLaunchItems.length}</span>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+
+      {/* DEDICATED A4 PRINT ROOT (hidden on screen, sole output in @media print) */}
+      <PrintableCVDossier data={localeData} isPrintRoot />
+    </>
   );
 }

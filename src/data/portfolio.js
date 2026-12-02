@@ -142,6 +142,117 @@ const SYSTEM_FILE_META = {
   },
 };
 
+const SPEC_CONTRACTS = {
+  "hermes-distributed-agent": {
+    format: "JSON",
+    filename: "hermes_gateway_contract.json",
+    snippet: `{
+  "spec_version": "2.4",
+  "system_id": "SYS-01",
+  "host": {
+    "provider": "Hetzner Cloud",
+    "arch": "linux/arm64",
+    "runtime": "systemd-isolated-services"
+  },
+  "control_plane": {
+    "gateway": "hermes-remote-gateway",
+    "state": "persistent-sessions-and-memory",
+    "orchestration": ["tool_calling", "agent_sdk_routing", "modular_skills"]
+  },
+  "ingress_clients": {
+    "edge_extension": { "protocol": "HTTPS", "cors_policy": "strict-origin-allowlist" },
+    "desktop_client": { "transport": "gateway-ipc", "primary": true },
+    "telegram_bot": { "role": "mobile-fallback-when-desktop-offline" }
+  }
+}`,
+  },
+  "ortools-shift-planner": {
+    format: "JSON",
+    filename: "cpsat_shift_contract.json",
+    snippet: `{
+  "spec_version": "2.1",
+  "system_id": "SYS-02",
+  "team_size": 10,
+  "architecture": "neuro-symbolic",
+  "llm_boundary": {
+    "role": "nl_to_validated_json_spec",
+    "arithmetic_by_llm": false
+  },
+  "solver": {
+    "engine": "google.ortools.sat.python.cp_model",
+    "hard_constraints": [
+      "shift_coverage_complete",
+      "mandatory_rest_windows",
+      "max_consecutive_closings",
+      "role_eligibility_rules"
+    ],
+    "weighted_soft_rules_count": 10,
+    "accept_status": ["OPTIMAL", "FEASIBLE"]
+  },
+  "human_in_the_loop": {
+    "surgical_draft_edit": true,
+    "conflict_audit_without_full_recalc": true,
+    "exports": ["openpyxl:.xlsx", "pillow:.png"]
+  }
+}`,
+  },
+  compristranquis: {
+    format: "JSON",
+    filename: "nfd_classifier_invariants.json",
+    snippet: `{
+  "spec_version": "1.8",
+  "system_id": "SYS-03",
+  "topology": {
+    "aisles": 21,
+    "catalog_skus": "750+",
+    "render_policy": "active_pending_aisles_only"
+  },
+  "classifier": {
+    "normalization": "Unicode-NFD-accent-folding",
+    "deterministic": true,
+    "adaptive_learning": "client-correction-memory"
+  },
+  "storage": {
+    "engine": "window.localStorage",
+    "network_required": false,
+    "latency_ms": 0
+  },
+  "verification": ["Vitest", "React Testing Library", "Vercel CI/CD"]
+}`,
+  },
+  citypom: {
+    format: "JSON",
+    filename: "citypom_state_contract.json",
+    snippet: `{
+  "spec_version": "1.3",
+  "system_id": "SYS-04",
+  "timer_engine": {
+    "mode": "configurable-pomodoro",
+    "proportional_rest": true
+  },
+  "session_rules": {
+    "on_complete": "unlock_isometric_district_tile",
+    "on_abandon": "apply_deterministic_district_penalty"
+  },
+  "persistence": {
+    "storage": "window.localStorage",
+    "selectable_grid_sizes": true,
+    "aerial_city_view": "ai-rendered-snapshot"
+  }
+}`,
+  },
+};
+
+export const SYSTEM_COLOPHON = {
+  osName: "SergioOS",
+  version: "2.6",
+  edition: "Archival Workstation",
+  architecture: "Next.js 16.2 · Static Export (out/)",
+  typography: "Instrument Serif · IBM Plex Sans · IBM Plex Mono",
+  audioEngine: "WebAudio API (Zero-Asset Synth)",
+  modules: "ReadMe, Systems, Terminal, Experience, Mail, CV.pdf, NetOps.mon, Thesis.spec",
+};
+
 export const PORTFOLIO_LOCALES = {
   en: {
     lang: "en",
@@ -285,6 +396,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "Self-Hosted · ARM64",
         description:
           "Continuous deployment on a Linux ARM64 server (Hetzner Cloud) over the open-source Hermes Agent framework, managing background services, environment isolation, and a remote Gateway as a unified control plane for sessions and persistent memory. Features agentic tool-calling orchestration, SDK routing with modular skills, a CORS-controlled API for real-time web context ingestion from a Microsoft Edge extension, and multi-client sync across a local desktop app and a Telegram mobile fallback bot.",
+        caseStudy: {
+          problem:
+            "Fragmented browser, desktop, and mobile AI sessions caused lost memory, duplicated context, and vendor lock-in.",
+          decision:
+            "Self-hosted Hermes Agent Gateway on Hetzner Linux ARM64 acting as a single control plane with isolated systemd services, modular SDK skills, and CORS-gated web ingestion.",
+          constraints:
+            "Strict CORS origin allowlist for the Microsoft Edge extension, zero third-party state brokers, and seamless mobile continuity when desktop is offline.",
+          outcome:
+            "Unified persistent memory and tool-calling orchestration across Edge, local Desktop IPC, and Telegram mobile fallback on a single ARM64 node.",
+        },
+        architecture: {
+          figureCode: "FIG.02",
+          diagramType: "hermes-gateway",
+          defaultNodeId: "gateway",
+          nodes: [
+            {
+              id: "edge",
+              code: "N1",
+              label: "Edge Extension",
+              sublabel: "Web Context",
+              role: "Captures live browser page context and dispatches structured payloads to the remote ingestion endpoint.",
+              protocol: "HTTPS + Strict CORS Policy",
+              guarantee: "Only allowlisted origins can push context into active sessions",
+              accent: false,
+            },
+            {
+              id: "gateway",
+              code: "N2",
+              label: "ARM64 Gateway",
+              sublabel: "Hetzner · Hermes",
+              role: "Unified control plane managing systemd services, environment isolation, session routing, persistent memory, and tool-calling SDK skills.",
+              protocol: "Hermes Agent SDK · systemd",
+              guarantee: "Single source of truth for memory & tool orchestration",
+              accent: true,
+            },
+            {
+              id: "desktop",
+              code: "N3",
+              label: "Desktop Client",
+              sublabel: "Local Primary",
+              role: "Primary workstation interface synchronized directly with the remote Gateway session state.",
+              protocol: "Authenticated Gateway IPC",
+              guarantee: "Shared session continuity with zero manual context transfer",
+              accent: false,
+            },
+            {
+              id: "telegram",
+              code: "N4",
+              label: "Telegram Bot",
+              sublabel: "Mobile Fallback",
+              role: "Provides uninterrupted mobile access and notifications whenever the local workstation is powered off.",
+              protocol: "Telegram Bot API · Webhook/Poll",
+              guarantee: "Automatic fallback continuity on the same memory store",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS["hermes-distributed-agent"],
         invariants: [
           "Unified remote Gateway acts as single control plane for sessions and persistent memory.",
           "Strict CORS-controlled API boundary between Microsoft Edge extension and ARM64 host.",
@@ -311,6 +480,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "Linux VPS · Production",
         description:
           "Autonomous agent deployed on a Linux VPS (desktop & Telegram) that generates weekly staff rosters for a 10-person team from natural language prompts. Uses a deterministic neuro-symbolic architecture: the LLM extracts and validates JSON specifications (availability, holidays, vacations, fixed shifts) while Google OR-Tools CP-SAT solves the combinatorial math with zero arithmetic hallucinations. Enforces hard labor constraints, 10+ weighted soft rules, persistent retention history, surgical human-in-the-loop draft edits with conflict auditing without recalculating unaffected shifts, and automated Excel (.xlsx) & image (.png) exports.",
+        caseStudy: {
+          problem:
+            "Manual weekly shift scheduling for a 10-person team led to rule conflicts, uneven weekend rotations, and slow last-minute adjustments.",
+          decision:
+            "Neuro-symbolic separation: the LLM only parses natural language into a validated JSON spec; Google OR-Tools CP-SAT performs all combinatorial math.",
+          constraints:
+            "Zero arithmetic delegated to the LLM; strict hard labor constraints (coverage, rest windows, consecutive closings) plus 10+ weighted soft rules.",
+          outcome:
+            "Guaranteed OPTIMAL/FEASIBLE rosters with surgical human-in-the-loop conflict auditing and automated .xlsx and .png delivery.",
+        },
+        architecture: {
+          figureCode: "FIG.03",
+          diagramType: "ortools-pipeline",
+          defaultNodeId: "cpsat",
+          nodes: [
+            {
+              id: "prompt",
+              code: "N1",
+              label: "NL Request",
+              sublabel: "Desktop / Telegram",
+              role: "Receives natural-language availability updates, holidays, fixed shifts, and surgical edit requests.",
+              protocol: "Telegram Bot / Linux VPS CLI",
+              guarantee: "Human-in-the-loop confirmation before final roster export",
+              accent: false,
+            },
+            {
+              id: "llm-spec",
+              code: "N2",
+              label: "JSON Spec Parser",
+              sublabel: "LLM Validation",
+              role: "Extracts structured scheduling parameters from prose and validates types against a strict JSON schema.",
+              protocol: "Typed JSON Schema Contract",
+              guarantee: "Rejects ambiguous or malformed inputs before solver run",
+              accent: false,
+            },
+            {
+              id: "cpsat",
+              code: "N3",
+              label: "OR-Tools CP-SAT",
+              sublabel: "Combinatorial Solver",
+              role: "Computes optimal weekly schedules enforcing hard labor rules and optimizing 10+ weighted soft fairness objectives.",
+              protocol: "Google OR-Tools CpModel / CpSolver",
+              guarantee: "Zero arithmetic hallucinations (OPTIMAL / FEASIBLE status)",
+              accent: true,
+            },
+            {
+              id: "export",
+              code: "N4",
+              label: "Roster Export",
+              sublabel: ".xlsx + .png + Audit",
+              role: "Exports formatted spreadsheets and visual schedules, supporting surgical draft edits with conflict audit feedback.",
+              protocol: "openpyxl + Pillow + Retention Log",
+              guarantee: "Untouched shifts remain locked during surgical revisions",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS["ortools-shift-planner"],
         invariants: [
           "Hard constraints (coverage, rest windows, consecutive closings, role eligibility) are never violated.",
           "10+ weighted soft rules optimize weekend/closing rotation, prorated monthly balance, and overtime priority.",
@@ -339,6 +566,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "Live PWA · Offline-First",
         description:
           "Mobile-first Progressive Web App inspired by Mercadona store layouts: maps +750 products across 21 aisles and dynamically renders only sections with pending items. Built on a Local-First architecture (window.localStorage, zero latency, full offline supermarket reliability), a deterministic client-side linguistic classifier with NFD normalization and adaptive learning, one-handed thumb ergonomics, unit & E2E integration tests with Vitest and React Testing Library, and Vercel CI/CD.",
+        caseStudy: {
+          problem:
+            "Generic checklist apps fail inside supermarkets with poor cell reception and ignore physical aisle order, causing constant backtracking.",
+          decision:
+            "Local-first PWA with a deterministic client-side NFD linguistic classifier mapping +750 SKUs into a 21-aisle physical topology.",
+          constraints:
+            "Zero network dependency at checkout/aisles, sub-millisecond input classification, and one-handed thumb ergonomics.",
+          outcome:
+            "Live production PWA showing only active aisles with adaptive user-correction learning, verified via Vitest and React Testing Library.",
+        },
+        architecture: {
+          figureCode: "FIG.04",
+          diagramType: "compristranquis-local",
+          defaultNodeId: "classifier",
+          nodes: [
+            {
+              id: "input",
+              code: "N1",
+              label: "Item Input",
+              sublabel: "One-Hand Mobile UI",
+              role: "Captures quick Spanish grocery entries with thumb-reachable controls designed for in-aisle use.",
+              protocol: "React 18 · TypeScript 5",
+              guarantee: "Instant UI response with zero network round-trips",
+              accent: false,
+            },
+            {
+              id: "classifier",
+              code: "N2",
+              label: "NFD Classifier",
+              sublabel: "Adaptive Linguistic",
+              role: "Normalizes Unicode accents (NFD), matches canonical tokens deterministically, and learns from user reclassifications.",
+              protocol: "Deterministic Client Engine",
+              guarantee: "Predictable categorization without external LLM latency",
+              accent: true,
+            },
+            {
+              id: "catalog",
+              code: "N3",
+              label: "21-Aisle Graph",
+              sublabel: "+750 Mapped SKUs",
+              role: "Orders items along the real store walking sequence and hides every aisle with zero pending items.",
+              protocol: "Static Topology Map",
+              guarantee: "Linear aisle traversal with minimal visual clutter",
+              accent: false,
+            },
+            {
+              id: "storage",
+              code: "N4",
+              label: "Local-First Store",
+              sublabel: "Offline + Vitest CI",
+              role: "Persists active lists and learned mappings locally while continuous Vitest + RTL checks guard regressions.",
+              protocol: "window.localStorage · Vercel CI/CD",
+              guarantee: "100% offline supermarket reliability",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.compristranquis,
         invariants: [
           "Zero-latency window.localStorage persistence guarantees full offline usability inside supermarkets.",
           "Deterministic linguistic classifier with NFD normalization + adaptive user-correction learning.",
@@ -367,6 +652,54 @@ export const PORTFOLIO_LOCALES = {
         environment: "Live Web App · Next.js",
         description:
           "Gamified Pomodoro focus timer that rewards every completed deep-work session with isometric city buildings. Supports selectable grid sizes, proportional rest period suggestions, session-failure penalties, local state persistence, and AI aerial city rendering.",
+        caseStudy: {
+          problem:
+            "Standard focus timers lack tangible visual progression or accountability when deep-work sessions are abandoned early.",
+          decision:
+            "Coupled a configurable Pomodoro state machine with an isometric tile district renderer and deterministic reward/penalty transitions.",
+          constraints:
+            "Pure client-side persistence across selectable grid dimensions with proportional rest intervals and zero account friction.",
+          outcome:
+            "Live Next.js focus app turning completed sessions into persistent isometric districts with AI aerial city snapshots.",
+        },
+        architecture: {
+          figureCode: "FIG.05",
+          diagramType: "citypom-loop",
+          defaultNodeId: "rules",
+          nodes: [
+            {
+              id: "timer",
+              code: "N1",
+              label: "Focus Timer",
+              sublabel: "Proportional Rest",
+              role: "Runs configurable deep-work intervals and calculates proportional break durations automatically.",
+              protocol: "Next.js App Router · TS State",
+              guarantee: "Accurate interval pacing with clear session lifecycle",
+              accent: false,
+            },
+            {
+              id: "rules",
+              code: "N2",
+              label: "Session Rules",
+              sublabel: "Reward vs. Penalty",
+              role: "Evaluates session completion to unlock isometric tiles or applies deterministic district penalties on abandonment.",
+              protocol: "Deterministic State Machine",
+              guarantee: "Consistent progression rules across every focus cycle",
+              accent: true,
+            },
+            {
+              id: "renderer",
+              code: "N3",
+              label: "Isometric City",
+              sublabel: "Grid + localStorage",
+              role: "Renders selectable isometric grids, persists district history locally, and generates AI aerial city views.",
+              protocol: "window.localStorage · Tailwind CSS",
+              guarantee: "Instant local state recovery between study sessions",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.citypom,
         invariants: [
           "Deterministic session-to-tile progression with proportional rest intervals and abandonment penalties.",
           "Client-side localStorage persistence across selectable isometric grid dimensions.",
@@ -383,6 +716,114 @@ export const PORTFOLIO_LOCALES = {
         github: null,
       },
     ],
+    netopsLayers: [
+      {
+        id: "L1",
+        code: "LAYER 01",
+        title: "Infrastructure & Cisco IOS NetOps",
+        status: "OPERATIONAL",
+        meter: 10,
+        summary: "Correos Telecom · Cisco IOS · POST · Event Auditing",
+        targetApp: "experience",
+        targetProjectId: null,
+        targetTab: null,
+      },
+      {
+        id: "L2",
+        code: "LAYER 02",
+        title: "Control Plane & ARM64 Gateway",
+        status: "GATEWAY READY",
+        meter: 8,
+        summary: "Hetzner ARM64 · Hermes · CORS API · Spec-Driven Dev",
+        targetApp: "systems",
+        targetProjectId: "hermes-distributed-agent",
+        targetTab: "architecture",
+      },
+      {
+        id: "L3",
+        code: "LAYER 03",
+        title: "Deterministic AI & Local-First Apps",
+        status: "OPTIMAL",
+        meter: 10,
+        summary: "OR-Tools CP-SAT · Grocery Routing PWA · City Builder",
+        targetApp: "systems",
+        targetProjectId: "ortools-shift-planner",
+        targetTab: "architecture",
+      },
+    ],
+    sddComparison: [
+      {
+        axis: "Source of Truth",
+        vibe: "Ad-hoc chat prompt history",
+        sdd: "Versioned YAML/JSON Specification",
+      },
+      {
+        axis: "Constraints",
+        vibe: "Implicit in prose instructions",
+        sdd: "Explicit hard invariants & schemas",
+      },
+      {
+        axis: "Verification",
+        vibe: "Manual spot-checking",
+        sdd: "Deterministic CI & contract gates",
+      },
+      {
+        axis: "Auditability",
+        vibe: "Low (prompt drift)",
+        sdd: "Traceable requirement-to-test trail",
+      },
+    ],
+    sddContract: {
+      specId: "SDD-SHIFT-02",
+      yaml: `spec_id: "SDD-SHIFT-02"
+team_size: 10
+invariants:
+  - max_consecutive_shifts <= 5
+  - solver_status in ["OPTIMAL", "FEASIBLE"]
+  - arithmetic_by_llm == false`,
+      checks: [
+        {
+          gate: "G1",
+          label: "JSON Schema Validation",
+          rule: "team_size === 10",
+        },
+        {
+          gate: "G2",
+          label: "Hard Labor Invariant",
+          rule: "max_consecutive_shifts <= 5",
+        },
+        {
+          gate: "G3",
+          label: "Deterministic Solver Gate",
+          rule: "solver_status in [OPTIMAL, FEASIBLE]",
+        },
+        {
+          gate: "G4",
+          label: "Audit Trail Integrity",
+          rule: "arithmetic_by_llm === false",
+        },
+      ],
+    },
+    mailTemplates: [
+      {
+        id: "netops",
+        label: "NetOps / Infra",
+        subject: "Junior Network Operations Role — Sergio Sánchez",
+        body: "Hi Sergio,\n\nWe reviewed your Correos Telecom Cisco IOS operations and Linux ARM64 work and would like to discuss a Junior Network Operations / Infrastructure opportunity.",
+      },
+      {
+        id: "ai",
+        label: "AI Systems",
+        subject: "AI Systems & Automation Opportunity — Sergio Sánchez",
+        body: "Hi Sergio,\n\nYour deterministic agent architecture (Hermes Gateway + Google OR-Tools CP-SAT) and Spec-Driven Development focus caught our attention. Are you available for a brief technical call?",
+      },
+      {
+        id: "collab",
+        label: "Collaboration",
+        subject: "Engineering Inquiry — Sergio Sánchez",
+        body: "Hi Sergio,\n\nI'd like to connect regarding a technical collaboration or engineering role.",
+      },
+    ],
     ui: {
       apps: {
         readme: { label: "ReadMe.md", short: "ReadMe", title: "ReadMe.md — Dossier", subtitle: "Dossier" },
@@ -390,8 +831,19 @@ export const PORTFOLIO_LOCALES = {
         terminal: { label: "Terminal", short: "Shell", title: "Terminal — zsh (arm64)", subtitle: "zsh (arm64)" },
         experience: { label: "Experience", short: "Ledger", title: "Experience — Ledger", subtitle: "Ledger" },
         contact: { label: "Mail", short: "Mail", title: "Mail — New Dispatch", subtitle: "New Dispatch" },
+        cv: { label: "CV.pdf", short: "CV.pdf", title: "CV.pdf — Printable A4 Dossier", subtitle: "Printable A4" },
+        netops: { label: "NetOps.mon", short: "NetOps", title: "NetOps.mon — 3-Layer Topology", subtitle: "Topology DA" },
+        thesis: { label: "Thesis.spec", short: "Thesis", title: "Thesis.spec — SDD Monograph", subtitle: "SDD TFG" },
+        about: { label: "About SergioOS", short: "About", title: "About SergioOS", subtitle: "Colophon" },
+        control: { label: "Control Panel", short: "Prefs", title: "Control Panel — Preferences", subtitle: "Preferences" },
       },
       menu: {
+        about: "About SergioOS…",
+        controlPanel: "Control Panel…",
+        quickReader: "Quick Reader Mode",
+        returnDesktop: "Return to Desktop OS",
+        printCv: "Print / Export CV (A4)…",
+        deskAccessories: "Desk Accessories",
         file: "File",
         view: "View",
         apps: "Apps",
@@ -405,6 +857,8 @@ export const PORTFOLIO_LOCALES = {
         language: "Language",
         muteSfx: "Mute OS click sound",
         enableSfx: "Enable OS click sound",
+        modeDesktop: "Desktop",
+        modeReader: "Reader",
       },
       window: {
         close: "Close",
@@ -428,11 +882,12 @@ export const PORTFOLIO_LOCALES = {
       },
       quickLaunch: {
         title: "Quick Launch — Command Palette",
-        placeholder: "Jump to app, system (SYS-01..04), surface, or action...",
+        placeholder: "Jump to app, DA, system (SYS-01..04), CV, or action...",
         empty: "No matching items.",
         hint: "↑↓ navigate · Enter open · Esc close",
         groups: {
           apps: "Applications",
+          accessories: "Desk Accessories",
           systems: "Engineered Systems",
           actions: "Workspace Actions",
           surfaces: "Desktop Surfaces",
@@ -452,6 +907,8 @@ export const PORTFOLIO_LOCALES = {
         introEnd: "with AI agents.",
         browseSystems: "Browse Systems Folder →",
         openTerminal: "$ open terminal",
+        openCv: "CV.pdf",
+        openThesis: "Thesis.spec →",
         copyEmail: "Copy email",
         copied: "Copied",
         facts: [
@@ -469,6 +926,26 @@ export const PORTFOLIO_LOCALES = {
         colHost: "Host",
         openLive: "Open Live",
         privateHost: "Private Host",
+        tabs: {
+          overview: "01 Overview",
+          architecture: "02 Architecture",
+          spec: "03 Spec",
+        },
+        caseStudyLabels: {
+          problem: "Problem",
+          decision: "Architecture Decision",
+          constraints: "Constraints",
+          outcome: "Outcome",
+        },
+        inspectSchematic: "Inspect Architecture Schematic →",
+        schematicHeader: "ARCHITECTURE SCHEMATIC — CLICK NODE TO INSPECT",
+        inspectorLabels: {
+          role: "Role",
+          protocol: "Protocol / Mechanism",
+          guarantee: "Guarantee",
+        },
+        copySpec: "Copy Spec JSON",
+        specCopied: "Copied JSON",
         invariantsTitle: "Key Engineering Invariants",
         componentsTitle: "Components & Dependencies",
         statusItems: "items",
@@ -482,6 +959,8 @@ export const PORTFOLIO_LOCALES = {
         headingItalic: "Education",
         span: "2019 — PRESENT",
         activeBadge: "Active",
+        openCvCta: "Open CV.pdf →",
+        inspectThesisCta: "Inspect Thesis.spec →",
         domainsHeading: "Technical Domains",
         languagesHeading: "Languages & Certification",
         stackHeading: "Verified Languages & Toolchain",
@@ -490,22 +969,121 @@ export const PORTFOLIO_LOCALES = {
       },
       contact: {
         toLabel: "TO:",
+        templateLabel: "TEMPLATE:",
         subjectLabel: "SUBJECT:",
+        messageLabel: "MESSAGE:",
         headingPre: "Let's talk about",
         headingItalic: "building together",
-        openClient: "Open Default Mail Client",
+        openClient: "Open Mail Client (mailto:)",
+        copyDraft: "Copy Full Draft",
+        draftCopied: "Draft Copied",
         copyAddress: "Copy Address",
         copied: "Copied!",
         linkedin: "LinkedIn",
         github: "GitHub",
       },
+      cv: {
+        downloadEn: "Download PDF (EN)",
+        downloadEs: "Download PDF (ES)",
+        printA4: "Print / Save A4",
+        atsHint: "1-Column ATS A4 · Excludes Phone & SYS-04",
+        sections: {
+          profile: "01 // PROFILE",
+          experience: "02 // EXPERIENCE & EDUCATION",
+          systems: "03 // SELECTED ENGINEERING SYSTEMS",
+          domains: "04 // TECHNICAL DOMAINS",
+          credentials: "05 // LANGUAGES, CERTIFICATION & TOOLCHAIN",
+        },
+        liveLabel: "Live:",
+        privateLabel: "Private Self-Hosted",
+        statusLeft: "CV.pdf · Archival A4 Sheet",
+        statusRight: "Single Source of Truth",
+      },
+      netops: {
+        crtHeader: "SIMULATED TOPOLOGY · LOCAL TELEMETRY",
+        nodeLabel: "NODE: sersafer.vercel.app",
+        layersLabel: "LAYERS: 03",
+        runProbe: "Run Probe",
+        probing: "Probing…",
+        verified: "VERIFIED",
+        inspect: "Inspect →",
+        statusLeft: "Ref Topology · No Live Prod Socket",
+        statusRight: "Click layer to jump",
+      },
+      thesis: {
+        eyebrow: "URJC // B.S. TELEMATICS THESIS",
+        headlinePre: "Spec-Driven Development with",
+        headlineItalic: "AI",
+        headlinePost: "agents.",
+        subtitle:
+          "From ad-hoc prompting to auditable deterministic contracts — replacing token guesswork with versioned schemas, hard invariants, and verification gates.",
+        comparisonTitle: "Vibe Coding vs. Spec-Driven Development",
+        colAxis: "Dimension",
+        colVibe: "Vibe Coding",
+        colSdd: "Spec-Driven (SDD)",
+        simulatorTitle: "SDD Gate Verifier (Deterministic Client Check)",
+        testValid: "Test Valid Output",
+        injectHallucination: "Inject Hallucination",
+        activePayload: "Active Agent Payload",
+        passVerdict: "4/4 PASS · MERGE ALLOWED",
+        failVerdict: "2/4 FAIL · BLOCKED AT G2/G3 (INVARIANT VIOLATION)",
+        inspectSys02: "Inspect SYS-02 CP-SAT Architecture →",
+        statusLeft: "Thesis.spec · TFG URJC",
+        statusRight: "Deterministic JS Gate · 0 LLM Calls",
+      },
+      about: {
+        versionPrefix: "Version",
+        architecture: "Architecture",
+        typography: "Typography",
+        audioEngine: "Audio Engine",
+        loadedModules: "Loaded Modules",
+        credits: "Engineered by Sergio Sánchez Fernández · Madrid, ES",
+        openReadme: "Open ReadMe.md",
+        openControl: "Control Panel…",
+      },
+      control: {
+        surfaceSection: "01 // Desktop Surface",
+        audioSection: "02 // System Audio & Workspace",
+        enableSfx: "Enable mechanical WebAudio click SFX",
+        showNote: "Show desktop sticky note (NOTE.TXT)",
+        languageSection: "03 // Interface Language",
+        languageHint: "Spanish (Native) · English (Cambridge C1 · Ref. B0144981)",
+        modeSection: "04 // Reading Mode & Layout",
+        switchReader: "Switch to Quick Reader Mode (#reader)",
+        switchDesktop: "Return to Desktop OS",
+        resetPositions: "Reset Window Positions",
+        statusLeft: "Control Panel · LocalStorage Synced",
+        statusRight: "REV 2026",
+      },
+      quickReader: {
+        returnBtn: "← Return to Desktop OS",
+        path: "/sergio/dossier/quick-reader",
+        downloadCv: "Download CV.pdf",
+        printA4: "Print A4",
+        copyEmail: "Copy Email",
+        copied: "Copied",
+        openCvWindow: "Open CV.pdf Window",
+        inspectInFinder: "Inspect in Systems Finder →",
+        inspectThesis: "Inspect Thesis.spec →",
+        exploreDesktop: "Explore Interactive Desktop OS →",
+        sections: {
+          systems: "01 // SYSTEMS & ARCHITECTURE",
+          experience: "02 // EXPERIENCE & EDUCATION",
+          domains: "03 // TECHNICAL DOMAINS & CREDENTIALS",
+          contact: "04 // DIRECT DISPATCH",
+        },
+        dispatchPrompt:
+          "Available for Junior Network Operations, Infrastructure Automation, and Deterministic AI Engineering roles in Madrid or remote.",
+      },
       mobile: {
         desktopBack: "Desktop",
+        readerShort: "Reader",
         headerTag: "SERGIO SÁNCHEZ · MADRID",
         subtitle: "Correos Telecom · URJC Telematics · ARM64 & SDD",
-        primaryCta: "Browse Systems →",
-        secondaryCta: "Read Dossier",
+        primaryCta: "Quick Reader (20s) →",
+        secondaryCta: "CV.pdf",
         surfaceLabel: "Surface",
+        controlLabel: "Prefs",
         tapHint: "Tip: use the bottom dock to switch apps in 1 tap.",
         openMail: "Send email or connect on LinkedIn",
       },
@@ -670,6 +1248,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "Auto-Alojado · ARM64",
         description:
           "Despliegue continuo en servidor Linux ARM64 (Hetzner Cloud) sobre el framework open-source Hermes Agent, gestionando servicios en segundo plano, aislamiento de entorno y un Gateway remoto como plano de control único para sesiones y memoria persistente. Incluye orquestación agéntica (tool calling), enrutamiento por SDK y skills modulares, API con políticas CORS para ingesta de contexto web en tiempo real desde extensión de Microsoft Edge y sincronización multi-cliente entre app de escritorio local y bot de Telegram como respaldo móvil.",
+        caseStudy: {
+          problem:
+            "Sesiones de IA fragmentadas entre navegador, escritorio y móvil provocaban pérdida de memoria, contexto duplicado y dependencia de terceros.",
+          decision:
+            "Gateway Hermes Agent auto-alojado en Linux ARM64 (Hetzner) como plano de control único con servicios systemd aislados, skills SDK modulares e ingesta web por CORS.",
+          constraints:
+            "Lista blanca estricta de orígenes CORS para la extensión de Microsoft Edge, cero intermediarios externos de estado y continuidad móvil si el equipo local se apaga.",
+          outcome:
+            "Memoria persistente y orquestación con tool calling unificadas entre Edge, escritorio local IPC y respaldo móvil en Telegram sobre un único nodo ARM64.",
+        },
+        architecture: {
+          figureCode: "FIG.02",
+          diagramType: "hermes-gateway",
+          defaultNodeId: "gateway",
+          nodes: [
+            {
+              id: "edge",
+              code: "N1",
+              label: "Extensión Edge",
+              sublabel: "Contexto Web",
+              role: "Captura el contexto activo del navegador y envía payloads estructurados al endpoint remoto de ingesta.",
+              protocol: "HTTPS + Política CORS Estricta",
+              guarantee: "Solo orígenes autorizados pueden inyectar contexto en sesiones activas",
+              accent: false,
+            },
+            {
+              id: "gateway",
+              code: "N2",
+              label: "Gateway ARM64",
+              sublabel: "Hetzner · Hermes",
+              role: "Plano de control unificado que gestiona servicios systemd, aislamiento de entorno, enrutado de sesiones, memoria persistente y skills SDK.",
+              protocol: "Hermes Agent SDK · systemd",
+              guarantee: "Fuente única de verdad para memoria y orquestación de herramientas",
+              accent: true,
+            },
+            {
+              id: "desktop",
+              code: "N3",
+              label: "Cliente Escritorio",
+              sublabel: "Primario Local",
+              role: "Interfaz principal de estación de trabajo sincronizada directamente con el estado de sesión del Gateway remoto.",
+              protocol: "Gateway IPC Autenticado",
+              guarantee: "Continuidad de sesión compartida sin copiar contexto manualmente",
+              accent: false,
+            },
+            {
+              id: "telegram",
+              code: "N4",
+              label: "Bot Telegram",
+              sublabel: "Respaldo Móvil",
+              role: "Asegura acceso móvil ininterrumpido y notificaciones cuando el equipo local está desconectado.",
+              protocol: "Telegram Bot API · Webhook/Poll",
+              guarantee: "Continuidad automática de respaldo sobre la misma memoria",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS["hermes-distributed-agent"],
         invariants: [
           "Gateway remoto como plano de control único para sesiones y memoria persistente.",
           "Frontera API con políticas CORS controladas entre extensión de Microsoft Edge y host ARM64.",
@@ -696,6 +1332,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "VPS Linux · Producción",
         description:
           "Agente autónomo desplegado en VPS Linux (escritorio y Telegram) que genera cuadrantes semanales automáticos para un equipo de 10 personas desde lenguaje natural. Emplea arquitectura neuro-simbólica determinista: el LLM extrae y valida especificaciones JSON (disponibilidades, festivos, vacaciones, turnos fijos) mientras el solver Google OR-Tools CP-SAT elimina alucinaciones aritméticas. Modela restricciones duras, más de 10 reglas blandas ponderadas, historial persistente con archivado automático, edición quirúrgica human-in-the-loop con auditoría de conflictos sin recalcular turnos no afectados, y exportación automática a Excel (.xlsx) e imagen (.png).",
+        caseStudy: {
+          problem:
+            "Elaborar cuadrantes semanales manualmente para un equipo de 10 personas provocaba conflictos de reglas, rotaciones desiguales y ajustes lentos.",
+          decision:
+            "Separación neuro-simbólica: el LLM solo extrae y valida la especificación JSON desde lenguaje natural; Google OR-Tools CP-SAT resuelve la combinatoria.",
+          constraints:
+            "Cero aritmética delegada al LLM; cumplimiento estricto de restricciones laborales duras más >10 reglas blandas ponderadas.",
+          outcome:
+            "Cuadrantes OPTIMAL/FEASIBLE garantizados, edición quirúrgica human-in-the-loop con auditoría de conflictos y exportación a .xlsx y .png.",
+        },
+        architecture: {
+          figureCode: "FIG.03",
+          diagramType: "ortools-pipeline",
+          defaultNodeId: "cpsat",
+          nodes: [
+            {
+              id: "prompt",
+              code: "N1",
+              label: "Petición NL",
+              sublabel: "Escritorio / Telegram",
+              role: "Recibe disponibilidades, festivos, turnos fijos y ediciones quirúrgicas expresadas en lenguaje natural.",
+              protocol: "Bot Telegram / CLI VPS Linux",
+              guarantee: "Confirmación human-in-the-loop antes de exportar el cuadrante",
+              accent: false,
+            },
+            {
+              id: "llm-spec",
+              code: "N2",
+              label: "Parser JSON Spec",
+              sublabel: "Validación LLM",
+              role: "Extrae parámetros estructurados desde texto libre y valida tipos contra un esquema JSON estricto.",
+              protocol: "Contrato JSON Tipado",
+              guarantee: "Rechaza entradas ambiguas o malformadas antes del solver",
+              accent: false,
+            },
+            {
+              id: "cpsat",
+              code: "N3",
+              label: "OR-Tools CP-SAT",
+              sublabel: "Solver Combinatorio",
+              role: "Calcula cuadrantes óptimos garantizando restricciones duras y optimizando más de 10 objetivos blandos de equidad.",
+              protocol: "Google OR-Tools CpModel / CpSolver",
+              guarantee: "Cero alucinaciones aritméticas (estado OPTIMAL / FEASIBLE)",
+              accent: true,
+            },
+            {
+              id: "export",
+              code: "N4",
+              label: "Exportación",
+              sublabel: ".xlsx + .png + Audit",
+              role: "Genera hojas de cálculo y cuadrantes visuales, permitiendo ediciones quirúrgicas con auditoría de conflictos.",
+              protocol: "openpyxl + Pillow + Historial",
+              guarantee: "Los turnos no editados permanecen intactos en revisiones",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS["ortools-shift-planner"],
         invariants: [
           "Restricciones duras (cobertura, descansos, cierres consecutivos y elegibilidad) garantizadas matemáticamente.",
           "Más de 10 reglas blandas ponderadas: rotación de fines de semana/cierres, balance horario mensual prorrateado y prioridad de extras.",
@@ -724,6 +1418,64 @@ export const PORTFOLIO_LOCALES = {
         environment: "PWA Live · Offline-First",
         description:
           "PWA Mobile-First inspirada en la topología de Mercadona: cataloga más de 750 productos en 21 pasillos y muestra únicamente las zonas con artículos pendientes. Diseñada con arquitectura Local-First (window.localStorage, latencia cero y uso offline garantizado), motor determinista de clasificación lingüística con normalización NFD y aprendizaje adaptativo, UX/UI pensada para una mano, pruebas unitarias e integración E2E con Vitest y React Testing Library, y despliegue con Vercel CI/CD.",
+        caseStudy: {
+          problem:
+            "Las listas genéricas fallan dentro de supermercados con mala cobertura e ignoran el orden físico de pasillos, obligando a volver atrás.",
+          decision:
+            "PWA Local-First con clasificador lingüístico determinista NFD en cliente que asigna +750 productos a una topología real de 21 pasillos.",
+          constraints:
+            "Cero dependencia de red en pasillos/caja, clasificación instantánea sub-milisegundo y ergonomía para usar con una sola mano.",
+          outcome:
+            "PWA en producción que solo muestra pasillos activos con aprendizaje adaptativo por corrección, verificada con Vitest y React Testing Library.",
+        },
+        architecture: {
+          figureCode: "FIG.04",
+          diagramType: "compristranquis-local",
+          defaultNodeId: "classifier",
+          nodes: [
+            {
+              id: "input",
+              code: "N1",
+              label: "Entrada Producto",
+              sublabel: "UI Una Mano",
+              role: "Captura entradas rápidas de compra con controles al alcance del pulgar pensados para el pasillo.",
+              protocol: "React 18 · TypeScript 5",
+              guarantee: "Respuesta inmediata sin llamadas de red",
+              accent: false,
+            },
+            {
+              id: "classifier",
+              code: "N2",
+              label: "Clasificador NFD",
+              sublabel: "Lingüístico Adaptativo",
+              role: "Normaliza tildes Unicode (NFD), clasifica tokens de forma determinista y aprende de las correcciones del usuario.",
+              protocol: "Motor Determinista en Cliente",
+              guarantee: "Categorización predecible sin latencia de LLMs externos",
+              accent: true,
+            },
+            {
+              id: "catalog",
+              code: "N3",
+              label: "Grafo 21 Pasillos",
+              sublabel: "+750 SKUs Mapeados",
+              role: "Ordena artículos según el recorrido físico del supermercado y oculta pasillos sin pendientes.",
+              protocol: "Mapa de Topología Estática",
+              guarantee: "Recorrido lineal de pasillos con mínimo ruido visual",
+              accent: false,
+            },
+            {
+              id: "storage",
+              code: "N4",
+              label: "Store Local-First",
+              sublabel: "Offline + Vitest CI",
+              role: "Persiste listas y aprendizajes localmente mientras Vitest + RTL previenen regresiones en Vercel CI/CD.",
+              protocol: "window.localStorage · Vercel CI/CD",
+              guarantee: "Fiabilidad 100% offline dentro del supermercado",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.compristranquis,
         invariants: [
           "Persistencia Local-First en window.localStorage con latencia cero y funcionamiento 100% offline.",
           "Clasificador lingüístico determinista con normalización NFD y aprendizaje adaptativo.",
@@ -752,6 +1504,54 @@ export const PORTFOLIO_LOCALES = {
         environment: "App Web Live · Next.js",
         description:
           "Temporizador Pomodoro gamificado que recompensa cada sesión de enfoque completada con edificios isométricos. Incorpora tamaños de cuadrícula seleccionables, descansos proporcionales sugeridos, penalizaciones por abandono, persistencia local de estado y vista aérea generada con IA.",
+        caseStudy: {
+          problem:
+            "Los temporizadores de enfoque clásicos carecen de progresión visual tangible y de penalización clara ante abandonos prematuros.",
+          decision:
+            "Acoplar una máquina de estados Pomodoro configurable con un renderizador de distritos isométricos y transiciones deterministas.",
+          constraints:
+            "Persistencia 100% en cliente sobre cuadrículas seleccionables, descansos proporcionales y cero fricción de registro.",
+          outcome:
+            "App web live en Next.js que convierte sesiones completadas en distritos isométricos persistentes con vista aérea generada por IA.",
+        },
+        architecture: {
+          figureCode: "FIG.05",
+          diagramType: "citypom-loop",
+          defaultNodeId: "rules",
+          nodes: [
+            {
+              id: "timer",
+              code: "N1",
+              label: "Motor Pomodoro",
+              sublabel: "Descanso Proporcional",
+              role: "Ejecuta bloques de enfoque configurables y calcula pausas proporcionales de forma automática.",
+              protocol: "Next.js App Router · Estado TS",
+              guarantee: "Ciclo de sesión preciso y estados trazables",
+              accent: false,
+            },
+            {
+              id: "rules",
+              code: "N2",
+              label: "Reglas de Sesión",
+              sublabel: "Recompensa / Castigo",
+              role: "Desbloquea edificios isométricos al completar sesiones o aplica penalizaciones deterministas por abandono.",
+              protocol: "Máquina de Estados Determinista",
+              guarantee: "Progresión consistente en cada ciclo de enfoque",
+              accent: true,
+            },
+            {
+              id: "renderer",
+              code: "N3",
+              label: "Ciudad Isométrica",
+              sublabel: "Grid + localStorage",
+              role: "Renderiza cuadrículas isométricas seleccionables, persiste el historial local y genera vistas aéreas con IA.",
+              protocol: "window.localStorage · Tailwind CSS",
+              guarantee: "Recuperación instantánea del distrito entre sesiones",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.citypom,
         invariants: [
           "Progresión determinista por sesión con descansos proporcionales y penalización por abandono.",
           "Persistencia local de estado en cliente sobre cuadrículas isométricas configurables.",
@@ -768,6 +1568,114 @@ export const PORTFOLIO_LOCALES = {
         github: null,
       },
     ],
+    netopsLayers: [
+      {
+        id: "L1",
+        code: "CAPA 01",
+        title: "Infraestructura y NetOps Cisco IOS",
+        status: "OPERATIONAL",
+        meter: 10,
+        summary: "Correos Telecom · Cisco IOS · POST · Auditoría de Eventos",
+        targetApp: "experience",
+        targetProjectId: null,
+        targetTab: null,
+      },
+      {
+        id: "L2",
+        code: "CAPA 02",
+        title: "Plano de Control y Gateway ARM64",
+        status: "GATEWAY READY",
+        meter: 8,
+        summary: "Hetzner ARM64 · Hermes · API CORS · Spec-Driven Dev",
+        targetApp: "systems",
+        targetProjectId: "hermes-distributed-agent",
+        targetTab: "architecture",
+      },
+      {
+        id: "L3",
+        code: "CAPA 03",
+        title: "IA Determinista y Apps Local-First",
+        status: "OPTIMAL",
+        meter: 10,
+        summary: "OR-Tools CP-SAT · Grocery Routing PWA · City Builder",
+        targetApp: "systems",
+        targetProjectId: "ortools-shift-planner",
+        targetTab: "architecture",
+      },
+    ],
+    sddComparison: [
+      {
+        axis: "Fuente de Verdad",
+        vibe: "Historial efímero de chat",
+        sdd: "Especificación YAML/JSON versionada",
+      },
+      {
+        axis: "Restricciones",
+        vibe: "Implícitas en prosa del prompt",
+        sdd: "Invariantes duros y esquemas explícitos",
+      },
+      {
+        axis: "Verificación",
+        vibe: "Revisión manual ad-hoc",
+        sdd: "Puertas de contrato y CI determinista",
+      },
+      {
+        axis: "Auditabilidad",
+        vibe: "Baja (deriva de prompts)",
+        sdd: "Trazabilidad requisito-a-test verificable",
+      },
+    ],
+    sddContract: {
+      specId: "SDD-SHIFT-02",
+      yaml: `spec_id: "SDD-SHIFT-02"
+team_size: 10
+invariants:
+  - max_consecutive_shifts <= 5
+  - solver_status in ["OPTIMAL", "FEASIBLE"]
+  - arithmetic_by_llm == false`,
+      checks: [
+        {
+          gate: "G1",
+          label: "Validación de Esquema JSON",
+          rule: "team_size === 10",
+        },
+        {
+          gate: "G2",
+          label: "Invariante Laboral Duro",
+          rule: "max_consecutive_shifts <= 5",
+        },
+        {
+          gate: "G3",
+          label: "Puerta Solver Determinista",
+          rule: "solver_status in [OPTIMAL, FEASIBLE]",
+        },
+        {
+          gate: "G4",
+          label: "Integridad de Auditoría",
+          rule: "arithmetic_by_llm === false",
+        },
+      ],
+    },
+    mailTemplates: [
+      {
+        id: "netops",
+        label: "NetOps / Infra",
+        subject: "Oportunidad Junior Network Operations — Sergio Sánchez",
+        body: "Hola Sergio,\n\nHemos revisado tu experiencia en Correos Telecom con Cisco IOS y tu trabajo en Linux ARM64 y nos gustaría hablar sobre una posición junior de Operaciones de Red / Infraestructura.",
+      },
+      {
+        id: "ai",
+        label: "Sistemas IA",
+        subject: "Oportunidad en Sistemas IA y Automatización — Sergio Sánchez",
+        body: "Hola Sergio,\n\nNos ha llamado la atención tu arquitectura determinista de agentes (Hermes Gateway + Google OR-Tools CP-SAT) y tu enfoque en Spec-Driven Development. ¿Tienes disponibilidad para una breve llamada técnica?",
+      },
+      {
+        id: "collab",
+        label: "Colaboración",
+        subject: "Consulta Técnica / Colaboración — Sergio Sánchez",
+        body: "Hola Sergio,\n\nMe gustaría conectar contigo en relación con una colaboración técnica o posición de ingeniería.",
+      },
+    ],
     ui: {
       apps: {
         readme: { label: "ReadMe.md", short: "ReadMe", title: "ReadMe.md — Dossier", subtitle: "Dossier" },
@@ -775,8 +1683,19 @@ export const PORTFOLIO_LOCALES = {
         terminal: { label: "Terminal", short: "Consola", title: "Terminal — zsh (arm64)", subtitle: "zsh (arm64)" },
         experience: { label: "Experience", short: "Trayectoria", title: "Experience — Registro", subtitle: "Registro" },
         contact: { label: "Mail", short: "Correo", title: "Mail — Nuevo Envío", subtitle: "Nuevo Envío" },
+        cv: { label: "CV.pdf", short: "CV.pdf", title: "CV.pdf — Dossier A4 Imprimible", subtitle: "A4 Imprimible" },
+        netops: { label: "NetOps.mon", short: "NetOps", title: "NetOps.mon — Topología 3 Capas", subtitle: "Monitor DA" },
+        thesis: { label: "Thesis.spec", short: "Tesis", title: "Thesis.spec — Monografía SDD", subtitle: "TFG SDD" },
+        about: { label: "Acerca de SergioOS", short: "Acerca", title: "Acerca de SergioOS", subtitle: "Colofón" },
+        control: { label: "Panel de Control", short: "Ajustes", title: "Panel de Control — Preferencias", subtitle: "Preferencias" },
       },
       menu: {
+        about: "Acerca de SergioOS…",
+        controlPanel: "Panel de Control…",
+        quickReader: "Modo Lectura Rápida",
+        returnDesktop: "Volver al Escritorio OS",
+        printCv: "Imprimir / Exportar CV (A4)…",
+        deskAccessories: "Accesorios de Escritorio",
         file: "Archivo",
         view: "Ver",
         apps: "Apps",
@@ -790,6 +1709,8 @@ export const PORTFOLIO_LOCALES = {
         language: "Idioma",
         muteSfx: "Silenciar clics del OS",
         enableSfx: "Activar clics del OS",
+        modeDesktop: "Escritorio",
+        modeReader: "Lectura",
       },
       window: {
         close: "Cerrar",
@@ -813,11 +1734,12 @@ export const PORTFOLIO_LOCALES = {
       },
       quickLaunch: {
         title: "Quick Launch — Paleta de Comandos",
-        placeholder: "Saltar a app, sistema (SYS-01..04), superficie o acción...",
+        placeholder: "Saltar a app, DA, sistema (SYS-01..04), CV o acción...",
         empty: "Sin coincidencias.",
         hint: "↑↓ navegar · Enter abrir · Esc cerrar",
         groups: {
           apps: "Aplicaciones",
+          accessories: "Accesorios de Escritorio",
           systems: "Sistemas de Ingeniería",
           actions: "Acciones del Escritorio",
           surfaces: "Superficies",
@@ -837,6 +1759,8 @@ export const PORTFOLIO_LOCALES = {
         introEnd: "con agentes de IA.",
         browseSystems: "Explorar Carpeta Systems →",
         openTerminal: "$ open terminal",
+        openCv: "CV.pdf",
+        openThesis: "Thesis.spec →",
         copyEmail: "Copiar correo",
         copied: "Copiado",
         facts: [
@@ -854,6 +1778,26 @@ export const PORTFOLIO_LOCALES = {
         colHost: "Entorno",
         openLive: "Abrir Live",
         privateHost: "Host Privado",
+        tabs: {
+          overview: "01 Resumen",
+          architecture: "02 Arquitectura",
+          spec: "03 Contrato",
+        },
+        caseStudyLabels: {
+          problem: "Problema",
+          decision: "Decisión de Arquitectura",
+          constraints: "Restricciones",
+          outcome: "Resultado",
+        },
+        inspectSchematic: "Inspeccionar Esquema de Arquitectura →",
+        schematicHeader: "ESQUEMA DE ARQUITECTURA — HAZ CLIC EN UN NODO",
+        inspectorLabels: {
+          role: "Rol",
+          protocol: "Protocolo / Mecanismo",
+          guarantee: "Garantía",
+        },
+        copySpec: "Copiar JSON Spec",
+        specCopied: "JSON Copiado",
         invariantsTitle: "Invariantes de Ingeniería",
         componentsTitle: "Componentes y Dependencias",
         statusItems: "elementos",
@@ -867,6 +1811,8 @@ export const PORTFOLIO_LOCALES = {
         headingItalic: "Formación",
         span: "2019 — ACTUALIDAD",
         activeBadge: "Activo",
+        openCvCta: "Abrir CV.pdf →",
+        inspectThesisCta: "Ver Thesis.spec →",
         domainsHeading: "Dominios Técnicos",
         languagesHeading: "Idiomas y Certificación",
         stackHeading: "Lenguajes y Herramientas Verificadas",
@@ -875,22 +1821,121 @@ export const PORTFOLIO_LOCALES = {
       },
       contact: {
         toLabel: "PARA:",
+        templateLabel: "PLANTILLA:",
         subjectLabel: "ASUNTO:",
+        messageLabel: "MENSAJE:",
         headingPre: "Hablemos de",
         headingItalic: "construir juntos",
-        openClient: "Abrir Cliente de Correo",
+        openClient: "Abrir Cliente de Correo (mailto:)",
+        copyDraft: "Copiar Borrador Completo",
+        draftCopied: "Borrador Copiado",
         copyAddress: "Copiar Dirección",
         copied: "¡Copiado!",
         linkedin: "LinkedIn",
         github: "GitHub",
       },
+      cv: {
+        downloadEn: "Descargar PDF (EN)",
+        downloadEs: "Descargar PDF (ES)",
+        printA4: "Imprimir / Guardar A4",
+        atsHint: "A4 1 Columna ATS · Sin Teléfono ni SYS-04",
+        sections: {
+          profile: "01 // PERFIL",
+          experience: "02 // EXPERIENCIA Y FORMACIÓN",
+          systems: "03 // SISTEMAS DE INGENIERÍA SELECCIONADOS",
+          domains: "04 // DOMINIOS TÉCNICOS",
+          credentials: "05 // IDIOMAS, CERTIFICACIÓN Y TOOLCHAIN",
+        },
+        liveLabel: "Live:",
+        privateLabel: "Privado Auto-Alojado",
+        statusLeft: "CV.pdf · Pliego A4 Archivístico",
+        statusRight: "Fuente Única de Verdad",
+      },
+      netops: {
+        crtHeader: "SIMULATED TOPOLOGY · LOCAL TELEMETRY",
+        nodeLabel: "NODO: sersafer.vercel.app",
+        layersLabel: "CAPAS: 03",
+        runProbe: "Ejecutar Sonda",
+        probing: "Sondeando…",
+        verified: "VERIFICADO",
+        inspect: "Inspeccionar →",
+        statusLeft: "Topología Ref. · Sin Socket Prod",
+        statusRight: "Clic en capa para saltar",
+      },
+      thesis: {
+        eyebrow: "URJC // TFG INGENIERÍA TELEMÁTICA",
+        headlinePre: "Spec-Driven Development con agentes de",
+        headlineItalic: "IA",
+        headlinePost: ".",
+        subtitle:
+          "Del prompting improvisado a contratos deterministas auditables — sustituyendo conjeturas por esquemas versionados, invariantes duros y puertas de verificación.",
+        comparisonTitle: "Vibe Coding vs. Spec-Driven Development",
+        colAxis: "Dimensión",
+        colVibe: "Vibe Coding",
+        colSdd: "Spec-Driven (SDD)",
+        simulatorTitle: "Verificador de Puertas SDD (Simulación Determinista)",
+        testValid: "Probar Salida Válida",
+        injectHallucination: "Inyectar Alucinación",
+        activePayload: "Payload Activo del Agente",
+        passVerdict: "4/4 PASS · MERGE PERMITIDO",
+        failVerdict: "2/4 FAIL · BLOQUEADO EN G2/G3 (VIOLACIÓN DE INVARIANTE)",
+        inspectSys02: "Ver Arquitectura CP-SAT de SYS-02 →",
+        statusLeft: "Thesis.spec · TFG URJC",
+        statusRight: "Gate JS Determinista · 0 Llamadas LLM",
+      },
+      about: {
+        versionPrefix: "Versión",
+        architecture: "Arquitectura",
+        typography: "Tipografía",
+        audioEngine: "Motor de Audio",
+        loadedModules: "Módulos Cargados",
+        credits: "Diseñado y desarrollado por Sergio Sánchez Fernández · Madrid, ES",
+        openReadme: "Abrir ReadMe.md",
+        openControl: "Panel de Control…",
+      },
+      control: {
+        surfaceSection: "01 // Superficie de Escritorio",
+        audioSection: "02 // Audio del Sistema y Espacio de Trabajo",
+        enableSfx: "Activar clics mecánicos WebAudio (SFX)",
+        showNote: "Mostrar nota adhesiva en escritorio (NOTE.TXT)",
+        languageSection: "03 // Idioma de la Interfaz",
+        languageHint: "Español (Nativo) · Inglés (Cambridge C1 · Ref. B0144981)",
+        modeSection: "04 // Modo Lectura y Disposición",
+        switchReader: "Cambiar a Modo Lectura Rápida (#reader)",
+        switchDesktop: "Volver al Escritorio OS",
+        resetPositions: "Restablecer Posiciones de Ventanas",
+        statusLeft: "Panel de Control · Sincronizado en localStorage",
+        statusRight: "REV 2026",
+      },
+      quickReader: {
+        returnBtn: "← Volver al Escritorio OS",
+        path: "/sergio/dossier/lectura-rapida",
+        downloadCv: "Descargar CV.pdf",
+        printA4: "Imprimir A4",
+        copyEmail: "Copiar Correo",
+        copied: "Copiado",
+        openCvWindow: "Abrir Ventana CV.pdf",
+        inspectInFinder: "Inspeccionar en Systems Finder →",
+        inspectThesis: "Inspeccionar Thesis.spec →",
+        exploreDesktop: "Explorar Escritorio OS Interactivo →",
+        sections: {
+          systems: "01 // SISTEMAS Y ARQUITECTURA",
+          experience: "02 // EXPERIENCIA Y FORMACIÓN",
+          domains: "03 // DOMINIOS TÉCNICOS Y CREDENCIALES",
+          contact: "04 // CONTACTO DIRECTO",
+        },
+        dispatchPrompt:
+          "Disponible para posiciones Junior de Operaciones de Red, Automatización de Infraestructura e Ingeniería de Sistemas IA Deterministas en Madrid o remoto.",
+      },
       mobile: {
         desktopBack: "Escritorio",
+        readerShort: "Lectura",
         headerTag: "SERGIO SÁNCHEZ · MADRID",
         subtitle: "Correos Telecom · URJC Telemática · ARM64 & SDD",
-        primaryCta: "Explorar Systems →",
-        secondaryCta: "Leer Dossier",
+        primaryCta: "Lectura Rápida (20s) →",
+        secondaryCta: "CV.pdf",
         surfaceLabel: "Superficie",
+        controlLabel: "Ajustes",
         tapHint: "Consejo: usa el dock inferior para cambiar de app en 1 toque.",
         openMail: "Enviar correo o conectar en LinkedIn",
       },
@@ -910,3 +1955,7 @@ export const JOURNEY = EN.journey;
 export const PROJECTS = EN.projects;
 export const LANGUAGES = EN.languages;
 export const CERTIFICATIONS = EN.certifications;
+export const NETOPS_LAYERS = EN.netopsLayers;
+export const SDD_COMPARISON = EN.sddComparison;
+export const SDD_SAMPLE_CONTRACT = EN.sddContract;
+export const MAIL_TEMPLATES = EN.mailTemplates;

@@ -103,3 +103,85 @@ export function MailStampIcon({ className = "w-11 h-11" }) {
     </svg>
   );
 }
+
+export function ResumeSheetIcon({ className = "w-11 h-11" }) {
+  return (
+    <svg viewBox="0 0 44 44" fill="none" className={className} aria-hidden="true">
+      {/* Hard offset archival shadow */}
+      <path d="M11 7H29L36 14V40H11V7Z" fill="#1C1B18" fillOpacity="0.16" />
+      {/* A4 Sheet body */}
+      <path d="M9 5H27L34 12V38H9V5Z" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.5" />
+      {/* Dog-ear corner */}
+      <path d="M27 5V12H34" fill="#E6E2D6" stroke="#1C1B18" strokeWidth="1.5" strokeLinejoin="miter" />
+      {/* Swiss terracotta masthead bar */}
+      <rect x="13" y="10" width="10" height="3" fill="#C24E27" />
+      {/* Header rule */}
+      <line x1="13" y1="16" x2="30" y2="16" stroke="#1C1B18" strokeWidth="1.4" />
+      {/* Structured CV sections */}
+      <rect x="13" y="19.5" width="4" height="4" fill="#EFECE3" stroke="#1C1B18" strokeWidth="1.1" />
+      <line x1="20" y1="20.5" x2="30" y2="20.5" stroke="#1C1B18" strokeWidth="1.2" />
+      <line x1="20" y1="23.5" x2="27" y2="23.5" stroke="#1C1B18" strokeWidth="1.1" strokeOpacity="0.6" />
+      <line x1="13" y1="28" x2="30" y2="28" stroke="#1C1B18" strokeWidth="1.2" strokeOpacity="0.75" />
+      <line x1="13" y1="31.5" x2="28" y2="31.5" stroke="#1C1B18" strokeWidth="1.2" strokeOpacity="0.55" />
+      <line x1="13" y1="35" x2="22" y2="35" stroke="#C24E27" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+export function NetOpsMonIcon({ className = "w-11 h-11" }) {
+  return (
+    <svg viewBox="0 0 44 44" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="10" width="36" height="28" fill="#1C1B18" fillOpacity="0.16" />
+      {/* Rack instrument chassis */}
+      <rect x="4" y="8" width="36" height="28" fill="#E8E4D9" stroke="#1C1B18" strokeWidth="1.5" />
+      {/* Recessed CRT monitor */}
+      <rect x="8" y="12" width="20" height="16" fill="#171614" stroke="#1C1B18" strokeWidth="1.2" />
+      {/* Orthogonal telemetry trace */}
+      <path d="M10 22H14V16H19V23H24V18H26" stroke="#ECE8DC" strokeWidth="1.3" strokeLinejoin="miter" />
+      <rect x="24" y="16.5" width="2.4" height="2.4" fill="#D97745" />
+      {/* 3-Layer status LEDs (L1, L2, L3) */}
+      <rect x="31" y="12" width="5" height="3.2" fill="#1C1B18" />
+      <rect x="31" y="18" width="5" height="3.2" fill="#C24E27" />
+      <rect x="31" y="24" width="5" height="3.2" fill="#1C1B18" />
+      {/* Bottom calibration strip */}
+      <line x1="8" y1="32" x2="28" y2="32" stroke="#1C1B18" strokeWidth="1.2" strokeOpacity="0.45" />
+      <rect x="31" y="30.5" width="5" height="2.5" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1" />
+    </svg>
+  );
+}
+
+export function ThesisSpecIcon({ className = "w-11 h-11" }) {
+  return (
+    <svg viewBox="0 0 44 44" fill="none" className={className} aria-hidden="true">
+      <rect x="10" y="7" width="28" height="34" fill="#1C1B18" fillOpacity="0.16" />
+      {/* Technical monograph sheet */}
+      <rect x="8" y="5" width="28" height="34" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.5" />
+      {/* Square terracotta seal */}
+      <rect x="26" y="9" width="6" height="6" fill="#C24E27" />
+      {/* Spec contract brace + verification mark */}
+      <path d="M14 11H12V21H14" stroke="#1C1B18" strokeWidth="1.4" strokeLinecap="square" />
+      <path d="M21 11H23V21H21" stroke="#1C1B18" strokeWidth="1.4" strokeLinecap="square" />
+      <path d="M15 16L17 18L20.5 14" stroke="#1C1B18" strokeWidth="1.5" strokeLinecap="square" strokeLinejoin="miter" />
+      {/* Ruled specification lines */}
+      <line x1="12" y1="26" x2="32" y2="26" stroke="#1C1B18" strokeWidth="1.3" />
+      <line x1="12" y1="30" x2="29" y2="30" stroke="#1C1B18" strokeWidth="1.2" strokeOpacity="0.65" />
+      <line x1="12" y1="34" x2="24" y2="34" stroke="#1C1B18" strokeWidth="1.2" strokeOpacity="0.45" />
+    </svg>
+  );
+}
+
+export function ControlPanelIcon({ className = "w-11 h-11" }) {
+  return (
+    <svg viewBox="0 0 44 44" fill="none" className={className} aria-hidden="true">
+      <rect x="8" y="8" width="32" height="32" fill="#1C1B18" fillOpacity="0.16" />
+      {/* Classic Braun / System 7 CDEV square module */}
+      <rect x="6" y="6" width="32" height="32" fill="#EFECE3" stroke="#1C1B18" strokeWidth="1.5" />
+      {/* Vertical slider rails */}
+      <line x1="15" y1="12" x2="15" y2="32" stroke="#1C1B18" strokeWidth="1.8" />
+      <line x1="29" y1="12" x2="29" y2="32" stroke="#1C1B18" strokeWidth="1.8" />
+      {/* Rectangular slider knobs */}
+      <rect x="11" y="15" width="8" height="4.5" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.3" />
+      <rect x="25" y="24" width="8" height="4.5" fill="#C24E27" stroke="#1C1B18" strokeWidth="1.3" />
+    </svg>
+  );
+}

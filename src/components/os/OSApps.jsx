@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import { getPortfolioData } from "@/data/portfolio";
+import { getPortfolioData, SYSTEM_COLOPHON } from "@/data/portfolio";
+import {
+  ArchitectureDiagram,
+  SpecContractViewer,
+} from "@/components/os/ArchitectureDiagram";
 
 const serifStyle = {
   fontFamily: "var(--font-os-serif), Georgia, serif",
@@ -74,6 +78,14 @@ export function ReadMeApp({
               </button>
               <button
                 type="button"
+                onClick={() => onOpenApp("cv")}
+                style={monoStyle}
+                className="px-3 py-2 border border-[#1C1B18] bg-[#FAF8F3] text-[#1C1B18] text-[11px] font-medium hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+              >
+                {t.openCv}
+              </button>
+              <button
+                type="button"
                 onClick={() => onOpenApp("terminal")}
                 style={monoStyle}
                 className="px-3 py-2 border border-[#1C1B18]/30 bg-[#EFECE3] text-[#1C1B18] text-[11px] hover:border-[#1C1B18] transition-colors cursor-pointer"
@@ -97,6 +109,14 @@ export function ReadMeApp({
                     <span>{t.copyEmail}</span>
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenApp("thesis")}
+                style={monoStyle}
+                className="px-2 py-1.5 text-[11px] text-[#C24E27] hover:text-[#1C1B18] underline underline-offset-4 transition-colors cursor-pointer"
+              >
+                {t.openThesis}
               </button>
             </div>
           </div>
@@ -158,28 +178,78 @@ export function ReadMeApp({
   );
 }
 
+/* Micro-glyphs (14x14, 1.5px stroke) for Systems Finder inspector tabs */
+function OverviewTabGlyph() {
+  return (
+    <svg viewBox="0 0 14 14" fill="none" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="11" height="11" stroke="currentColor" strokeWidth="1.4" />
+      <line x1="4" y1="5" x2="10" y2="5" stroke="currentColor" strokeWidth="1.3" />
+      <line x1="4" y1="8.5" x2="8.5" y2="8.5" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+function ArchitectureTabGlyph() {
+  return (
+    <svg viewBox="0 0 14 14" fill="none" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <rect x="1.5" y="4.5" width="4" height="5" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="8.5" y="4.5" width="4" height="5" stroke="currentColor" strokeWidth="1.3" />
+      <line x1="5.5" y1="7" x2="8.5" y2="7" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function SpecTabGlyph() {
+  return (
+    <svg viewBox="0 0 14 14" fill="none" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <path d="M5 2.5H3.2V11.5H5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" />
+      <path d="M9 2.5H10.8V11.5H9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" />
+      <rect x="6.2" y="6.2" width="1.6" height="1.6" fill="currentColor" />
+    </svg>
+  );
+}
+
 /* ============================================================================
    2. Systems Finder — Classic Column/Master-Detail File Manager
    ============================================================================ */
-export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
+export function SystemsFinderApp({
+  data,
+  selectedProjectId,
+  selectedTab,
+  onSelectProject,
+  onSelectTab,
+}) {
   const locale = data || getPortfolioData("en");
   const { projects, ui } = locale;
   const t = ui.systems;
 
   const [filter, setFilter] = useState("all");
   const [internalSelectedId, setInternalSelectedId] = useState(projects[0].id);
+  const [internalTab, setInternalTab] = useState("overview");
 
   const activeId = selectedProjectId || internalSelectedId;
+  const activeTab = selectedTab || internalTab;
+
   const selectProject = (id) => {
     setInternalSelectedId(id);
     if (onSelectProject) onSelectProject(id);
   };
 
-  const visibleProjects =
-    filter === "all" ? projects : projects.filter((p) => p.cat === filter);
+  const selectTab = (tabId) => {
+    setInternalTab(tabId);
+    if (onSelectTab) onSelectTab(tabId);
+  };
 
+  // If external selection targets a project hidden by active category filter, display all
   const activeProject =
-    projects.find((p) => p.id === activeId) || visibleProjects[0] || projects[0];
+    projects.find((p) => p.id === activeId) || projects[0];
+  const effectiveFilter =
+    filter !== "all" && activeProject.cat !== filter ? "all" : filter;
+
+  const visibleProjects =
+    effectiveFilter === "all"
+      ? projects
+      : projects.filter((p) => p.cat === effectiveFilter);
 
   const activeVisibleIdx = visibleProjects.findIndex(
     (p) => p.id === activeProject.id
@@ -193,6 +263,12 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
     selectProject(visibleProjects[nextIdx].id);
   };
 
+  const inspectorTabs = [
+    { id: "overview", label: t.tabs.overview, Glyph: OverviewTabGlyph },
+    { id: "architecture", label: t.tabs.architecture, Glyph: ArchitectureTabGlyph },
+    { id: "spec", label: t.tabs.spec, Glyph: SpecTabGlyph },
+  ];
+
   return (
     <div className="h-full flex flex-col bg-[#FAF8F3] text-[#1C1B18]">
       {/* Finder Path & Filter Toolbar */}
@@ -201,7 +277,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
           style={monoStyle}
           className="text-[11px] text-[#45423B] px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/20 truncate max-w-full"
         >
-          /sergio/systems/{filter}/{activeProject.code.toLowerCase()}
+          /sergio/systems/{effectiveFilter}/{activeProject.code.toLowerCase()}/{activeTab}
         </div>
         <div className="flex items-center gap-1">
           {[
@@ -222,7 +298,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
               }}
               style={monoStyle}
               className={`px-2 py-0.5 text-[10.5px] border transition-colors cursor-pointer ${
-                filter === tab.id
+                effectiveFilter === tab.id
                   ? "bg-[#1C1B18] text-[#FAF8F3] border-[#1C1B18]"
                   : "bg-[#FAF8F3] text-[#57544B] border-[#1C1B18]/20 hover:border-[#1C1B18]"
               }`}
@@ -280,7 +356,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
         <div
           role="tablist"
           aria-label="Engineered Systems"
-          className="hidden sm:block sm:w-56 border-r border-[#1C1B18]/15 bg-[#F3F0E7] overflow-y-auto shrink-0"
+          className="hidden sm:block sm:w-52 border-r border-[#1C1B18]/15 bg-[#F3F0E7] overflow-y-auto shrink-0"
         >
           <div
             style={monoStyle}
@@ -323,7 +399,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
         </div>
 
         {/* Right File Inspector — all 4 project panels mounted with hidden for static SEO */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {projects.map((project) => {
             const isSelected = project.id === activeProject.id;
             return (
@@ -335,6 +411,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
                 hidden={!isSelected}
                 className={isSelected ? "space-y-4" : "hidden"}
               >
+                {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div
@@ -345,7 +422,7 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
                     </div>
                     <h2
                       style={serifStyle}
-                      className="text-2xl sm:text-3xl leading-tight text-[#1C1B18]"
+                      className="text-2xl sm:text-[28px] leading-tight text-[#1C1B18]"
                     >
                       {project.name}
                     </h2>
@@ -374,54 +451,125 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
                   )}
                 </div>
 
-                <p className="text-[13.5px] leading-[1.72] text-[#3B3933]">
-                  {project.description}
-                </p>
+                {/* 3 Inspector Tabs: 01 Overview | 02 Architecture | 03 Spec */}
+                <div
+                  role="tablist"
+                  aria-label={`${project.code} inspector tabs`}
+                  className="grid grid-cols-3 sm:inline-flex items-center gap-1.5"
+                >
+                  {inspectorTabs.map(({ id: tabId, label, Glyph }) => {
+                    const isTabAct = activeTab === tabId;
+                    return (
+                      <button
+                        key={tabId}
+                        type="button"
+                        role="tab"
+                        aria-selected={isTabAct}
+                        onClick={() => selectTab(tabId)}
+                        style={monoStyle}
+                        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[10.5px] border transition-colors cursor-pointer ${
+                          isTabAct
+                            ? "bg-[#1C1B18] text-[#FAF8F3] border-[#1C1B18]"
+                            : "bg-[#EFECE3] text-[#57544B] border-[#1C1B18]/20 hover:border-[#1C1B18] hover:text-[#1C1B18]"
+                        }`}
+                      >
+                        <Glyph />
+                        <span className="truncate">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                {project.invariants?.length > 0 && (
+                {/* TAB 01: OVERVIEW (mounted with hidden for static SEO) */}
+                <div
+                  hidden={activeTab !== "overview"}
+                  className={activeTab === "overview" ? "space-y-4" : "hidden"}
+                >
+                  {/* Structured 4-Cell Case Study Datasheet */}
+                  {project.caseStudy && (
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 border border-[#1C1B18]/20 bg-[#FAF8F3] divide-y sm:divide-y-0 divide-[#1C1B18]/15">
+                      {[
+                        ["problem", t.caseStudyLabels.problem, project.caseStudy.problem],
+                        ["decision", t.caseStudyLabels.decision, project.caseStudy.decision],
+                        ["constraints", t.caseStudyLabels.constraints, project.caseStudy.constraints],
+                        ["outcome", t.caseStudyLabels.outcome, project.caseStudy.outcome],
+                      ].map(([key, label, value], idx) => (
+                        <div
+                          key={key}
+                          className={`p-3 space-y-1 ${
+                            idx % 2 === 1 ? "sm:border-l border-[#1C1B18]/15" : ""
+                          } ${idx >= 2 ? "sm:border-t border-[#1C1B18]/15" : ""} ${
+                            key === "outcome" ? "bg-[#F3F0E7]/70" : ""
+                          }`}
+                        >
+                          <dt
+                            style={monoStyle}
+                            className={`text-[9.5px] uppercase tracking-[0.12em] font-semibold ${
+                              key === "outcome" ? "text-[#C24E27]" : "text-[#757166]"
+                            }`}
+                          >
+                            0{idx + 1} · {label}
+                          </dt>
+                          <dd className="text-[12.5px] leading-[1.58] text-[#2C2A26]">
+                            {value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+
+                  {/* Full Editorial Technical Description */}
+                  <p className="text-[13px] leading-[1.68] text-[#3B3933]">
+                    {project.description}
+                  </p>
+
+                  {/* Quick Jump to Interactive Architecture Schematic */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => selectTab("architecture")}
+                      style={monoStyle}
+                      className="px-3 py-1.5 border border-[#1C1B18] bg-[#EFECE3] text-[#1C1B18] text-[10.5px] font-medium hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                    >
+                      {t.inspectSchematic}
+                    </button>
+                  </div>
+
+                  {/* Clean Stack Table */}
                   <div className="pt-3 border-t border-[#1C1B18]/15">
                     <div
                       style={monoStyle}
                       className="text-[9.5px] uppercase tracking-[0.12em] text-[#757166] mb-2"
                     >
-                      {t.invariantsTitle}
+                      {t.componentsTitle}
                     </div>
-                    <ul className="space-y-1.5 text-[12.5px] leading-relaxed text-[#3B3933]">
-                      {project.invariants.map((inv, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span
-                            style={monoStyle}
-                            className="text-[10px] text-[#C24E27] pt-0.5 shrink-0"
-                          >
-                            0{idx + 1}
-                          </span>
-                          <span>{inv}</span>
-                        </li>
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          style={monoStyle}
+                          className="text-[10.5px] px-2 py-0.5 bg-[#EFECE3] border border-[#1C1B18]/15 text-[#2C2A26]"
+                        >
+                          {tag}
+                        </span>
                       ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Clean Stack Table */}
-                <div className="pt-3 border-t border-[#1C1B18]/15">
-                  <div
-                    style={monoStyle}
-                    className="text-[9.5px] uppercase tracking-[0.12em] text-[#757166] mb-2"
-                  >
-                    {t.componentsTitle}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        style={monoStyle}
-                        className="text-[10.5px] px-2 py-0.5 bg-[#EFECE3] border border-[#1C1B18]/15 text-[#2C2A26]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                    </div>
                   </div>
                 </div>
+
+                {/* TAB 02: ARCHITECTURE (Interactive Orthogonal SVG + Node Inspector) */}
+                {activeTab === "architecture" && (
+                  <ArchitectureDiagram project={project} labels={t} />
+                )}
+
+                {/* TAB 03: SPEC (Copyable JSON Contract in #171614) */}
+                {activeTab === "spec" && (
+                  <SpecContractViewer
+                    specContract={project.specContract}
+                    copyLabel={t.copySpec}
+                    copiedLabel={t.specCopied}
+                  />
+                )}
               </div>
             );
           })}
@@ -448,11 +596,11 @@ export function SystemsFinderApp({ data, selectedProjectId, onSelectProject }) {
    ============================================================================ */
 const QUICK_CMDS = [
   { key: "1", cmd: "whoami" },
-  { key: "2", cmd: "neofetch" },
-  { key: "3", cmd: "cat systems/01" },
-  { key: "4", cmd: "cat systems/02" },
-  { key: "5", cmd: "ping correos" },
-  { key: "6", cmd: "open systems" },
+  { key: "2", cmd: "netops" },
+  { key: "3", cmd: "spec sdd" },
+  { key: "4", cmd: "open systems 02 arch" },
+  { key: "5", cmd: "cv" },
+  { key: "6", cmd: "reader" },
 ];
 
 const BASE_COMMANDS = [
@@ -467,31 +615,59 @@ const BASE_COMMANDS = [
   "cat systems/03",
   "cat systems/04",
   "cat thesis.md",
+  "netops",
+  "netops --cli",
   "spec sdd",
+  "spec sdd --verify",
+  "cv",
+  "cv --print",
+  "cv --download",
+  "reader",
+  "desktop",
+  "about",
+  "control",
   "ping correos",
   "skills",
   "open readme",
   "open systems",
-  "open systems/01",
-  "open systems/02",
-  "open systems/03",
-  "open systems/04",
+  "open systems 01 overview",
+  "open systems 01 arch",
+  "open systems 01 spec",
+  "open systems 02 overview",
+  "open systems 02 arch",
+  "open systems 02 spec",
+  "open systems 03 overview",
+  "open systems 03 arch",
+  "open systems 03 spec",
+  "open systems 04 overview",
+  "open systems 04 arch",
+  "open systems 04 spec",
   "open experience",
   "open contact",
   "open terminal",
+  "open cv",
+  "open netops",
+  "open thesis",
+  "open about",
+  "open control",
   "focus readme",
   "focus systems",
   "focus experience",
   "focus contact",
+  "focus cv",
   "shade readme",
   "shade systems",
   "shade terminal",
   "shade experience",
   "shade contact",
+  "shade cv",
   "close readme",
   "close systems",
   "close experience",
   "close contact",
+  "close cv",
+  "close netops",
+  "close thesis",
   "tile",
   "reset",
   "wallpaper",
@@ -519,6 +695,16 @@ function resolveProjectQuery(projects, token) {
   return projects.find((p) => p.id === clean || p.code.toLowerCase() === token.toLowerCase()) || null;
 }
 
+function resolveSystemsTab(token) {
+  if (!token) return null;
+  const t = token.toLowerCase();
+  if (t === "overview" || t === "info" || t === "01") return "overview";
+  if (t === "arch" || t === "architecture" || t === "diagram" || t === "02")
+    return "architecture";
+  if (t === "spec" || t === "json" || t === "contract" || t === "03") return "spec";
+  return null;
+}
+
 function resolveAppAlias(token) {
   if (!token) return null;
   const t = token.toLowerCase();
@@ -527,6 +713,11 @@ function resolveAppAlias(token) {
   if (t === "terminal" || t === "shell" || t === "zsh") return "terminal";
   if (t === "experience" || t === "ledger" || t === "journey") return "experience";
   if (t === "contact" || t === "mail") return "contact";
+  if (t === "cv" || t === "resume" || t === "cv.pdf") return "cv";
+  if (t === "netops" || t === "netops.mon") return "netops";
+  if (t === "thesis" || t === "thesis.spec" || t === "sdd") return "thesis";
+  if (t === "about" || t === "ver") return "about";
+  if (t === "control" || t === "prefs" || t === "preferences") return "control";
   return null;
 }
 
@@ -538,6 +729,8 @@ export function TerminalApp({
   onSetWallpaper,
   onSetSfx,
   onSetLang,
+  onSetReaderMode,
+  onPrintCv,
   onTileWindows,
   onResetDesktop,
   onShadeWindow,
@@ -548,14 +741,21 @@ export function TerminalApp({
 }) {
   const enData = getPortfolioData("en");
   const locale = data || enData;
-  const { profile, projects, languages, certifications, engineeringStack } = enData;
+  const {
+    profile,
+    projects,
+    languages,
+    certifications,
+    engineeringStack,
+    netopsLayers,
+  } = enData;
 
   const [entries, setEntries] = useState([
     {
       cmd: null,
       lines: [
         "SergioOS 2.6 (arm64-linux-gnu) — tty01",
-        "Type 'help', 'neofetch', 'cat systems/01', or press Tab to autocomplete.",
+        "Type 'help', 'netops', 'spec sdd', 'cv', 'reader', or Tab to autocomplete.",
       ],
     },
   ]);
@@ -596,25 +796,28 @@ export function TerminalApp({
 
     if (cmd === "help") {
       lines = [
-        "Inspection:",
-        "  whoami                 — Profile, availability & Cambridge C1",
-        "  neofetch               — SergioOS hardware & stack snapshot",
-        "  man sergio             — Manual page (BSD/Unix format)",
-        "  ls systems             — List SYS-01..04 engineered systems",
-        "  cat systems/01..04     — RFC header + ASCII topology diagram",
-        "  cat thesis.md [--diff] — B.S. Thesis on Spec-Driven Development",
-        "  spec sdd               — Compare Vibe Coding vs. SDD",
-        "  ping correos           — Correos Telecom NetOps health check",
-        "  skills                 — Technical domains & verified toolchain",
-        "Window & OS Control:",
-        "  open <app|systems/0N>  — Focus app or jump directly to SYS-0N",
-        "  ls windows             — Inspect window states & geometry",
-        "  focus|shade|close <id> — Control any desktop window",
-        "  tile | reset           — Tile windows or reset desktop layout",
-        "  theme <id> | wallpaper — Switch surface (putty|drafting|olive|graphite)",
-        "  sfx <on|off>           — Toggle WebAudio tactile clicks",
-        "  lang <en|es>           — Switch interface language (EN / ES)",
-        "  clear                  — Clear terminal buffer",
+        "Inspection & Native Artifacts:",
+        "  whoami                       — Profile, availability & Cambridge C1",
+        "  neofetch                     — SergioOS hardware & stack snapshot",
+        "  man sergio                   — Manual page (BSD/Unix format)",
+        "  ls systems                   — List SYS-01..04 engineered systems",
+        "  cat systems/01..04           — RFC header + ASCII topology diagram",
+        "  netops [--cli]               — Launch NetOps.mon (or CLI topology table)",
+        "  spec sdd [--verify]          — Launch Thesis.spec (or run 4/4 gate check)",
+        "  cat thesis.md [--diff]       — B.S. Thesis on Spec-Driven Development",
+        "  cv [--print|--download]      — Open CV.pdf, print A4, or download PDF",
+        "  ping correos                 — Correos Telecom NetOps health check",
+        "  skills                       — Technical domains & verified toolchain",
+        "Window, Mode & OS Control:",
+        "  open systems 01..04 [overview|arch|spec] — Jump to system & tab",
+        "  open <app|cv|netops|thesis|about|control>",
+        "  reader | desktop             — Toggle Quick Reader Mode (#reader)",
+        "  about | control              — Open About SergioOS or Control Panel",
+        "  ls windows | tile | reset    — Inspect or arrange desktop windows",
+        "  focus|shade|close <id>       — Control any desktop window",
+        "  theme <id> | wallpaper       — Switch surface (putty|drafting|olive|graphite)",
+        "  sfx <on|off> | lang <en|es>  — Toggle WebAudio SFX or EN/ES language",
+        "  clear                        — Clear terminal buffer",
       ];
     } else if (cmd === "whoami") {
       lines = [
@@ -626,7 +829,7 @@ export function TerminalApp({
         `Cert      : ${certifications[0].title} — ${certifications[0].grade} [${certifications[0].reference}]`,
         `Focus     : Cisco IOS · Linux ARM64 · OR-Tools CP-SAT · SDD`,
       ];
-    } else if (cmd === "neofetch") {
+    } else if (cmd === "neofetch" || cmd === "sysinfo") {
       const activeLocale = lang.toUpperCase();
       lines = [
         "  +-----------+   sergio@sergio-os",
@@ -640,7 +843,7 @@ export function TerminalApp({
         "                  Stack   : Python · TS · Cisco IOS · C/C++ · Go · SQL",
         "                  Accent  : #C24E27 (Terracotta Signal)",
       ];
-    } else if (cmd === "man sergio") {
+    } else if (cmd === "man sergio" || cmd === "man") {
       lines = [
         "SERGIO(1)                 SergioOS General Manual                SERGIO(1)",
         "",
@@ -692,8 +895,43 @@ export function TerminalApp({
         `  ${engineeringStack.slice(0, 11).join(" · ")}`,
         `  ${engineeringStack.slice(11).join(" · ")}`,
       ];
-    } else if (cmd === "cat thesis.md" || cmd === "cat thesis.md --diff" || cmd === "spec sdd") {
-      const showDiff = cmd.includes("--diff") || cmd === "spec sdd";
+    } else if (head === "netops") {
+      if (arg.includes("--cli")) {
+        lines = [
+          "NETOPS.MON // SIMULATED TOPOLOGY · LOCAL TELEMETRY (NO PROD SOCKET)",
+          "--------------------------------------------------------------------",
+          ...netopsLayers.map(
+            (l) =>
+              `${l.id}  [${l.status.padEnd(13, " ")}]  ${l.title} (${l.summary})`
+          ),
+        ];
+      } else {
+        onOpenApp("netops");
+        lines = [
+          "→ Launched NetOps.mon (3-Layer Reference Topology Desk Accessory)",
+          "  Note: simulated local topology · click any layer to inspect.",
+        ];
+      }
+    } else if (cmd === "spec" || head === "spec") {
+      if (arg.includes("--verify")) {
+        lines = [
+          "SDD GATE VERIFIER // CONTRACT: SDD-SHIFT-02 (DETERMINISTIC CHECK)",
+          "  [PASS] G1 JSON Schema Validation   — team_size === 10",
+          "  [PASS] G2 Hard Labor Invariant     — max_consecutive_shifts = 4 <= 5",
+          "  [PASS] G3 Deterministic Solver     — solver_status = OPTIMAL",
+          "  [PASS] G4 Audit Trail Integrity    — arithmetic_by_llm === false",
+          "RESULT: [4/4 PASS · MERGE ALLOWED]",
+        ];
+      } else {
+        onOpenApp("thesis");
+        lines = [
+          "DOC: TFG-URJC-SDD // SPEC-DRIVEN DEVELOPMENT WITH AI AGENTS",
+          "→ Launched Thesis.spec interactive monograph & Gate Verifier.",
+          "  Tip: run 'spec sdd --verify' for CLI gate verification.",
+        ];
+      }
+    } else if (cmd === "cat thesis.md" || cmd === "cat thesis.md --diff") {
+      const showDiff = cmd.includes("--diff");
       lines = [
         "DOC: TFG-URJC-SDD // REV: 2026 // SPEC-DRIVEN DEVELOPMENT",
         "B.S. Thesis — Rey Juan Carlos University (Telematics)",
@@ -711,6 +949,53 @@ export function TerminalApp({
           "  Regression Risk  | High across edits    | Bounded by invariant tests"
         );
       }
+      lines.push("Tip: run 'spec sdd' to launch interactive SDD Contract Viewer.");
+    } else if (head === "cv" || head === "resume") {
+      const pdfFile =
+        lang === "es"
+          ? "/sergio-sanchez-cv-es.pdf"
+          : "/sergio-sanchez-cv-en.pdf";
+      if (arg.includes("--print")) {
+        if (onPrintCv) onPrintCv();
+        else if (typeof window !== "undefined") window.print();
+        lines = [
+          `→ Triggered A4 print dialog for PrintableCVDossier (${lang.toUpperCase()})`,
+          "  Scope: 1-column ATS sheet (excludes personal phone & SYS-04).",
+        ];
+      } else if (arg.includes("--download")) {
+        if (typeof document !== "undefined") {
+          const a = document.createElement("a");
+          a.href = pdfFile;
+          a.download =
+            lang === "es"
+              ? "Sergio-Sanchez-Fernandez-CV-ES.pdf"
+              : "Sergio-Sanchez-Fernandez-CV-EN.pdf";
+          a.click();
+        }
+        lines = [`→ Initiated PDF download: ${pdfFile}`];
+      } else {
+        onOpenApp("cv");
+        lines = [
+          `→ Opened CV.pdf — Printable A4 Dossier (${lang.toUpperCase()})`,
+          `  Direct PDF path: ${pdfFile} · or run 'cv --print'`,
+        ];
+      }
+    } else if (cmd === "reader") {
+      if (onSetReaderMode) onSetReaderMode(true);
+      lines = ["→ Switched to Quick Reader Mode (#reader)"];
+    } else if (cmd === "desktop") {
+      if (onSetReaderMode) onSetReaderMode(false);
+      lines = ["→ Returned to Interactive Desktop OS"];
+    } else if (cmd === "about" || cmd === "ver") {
+      onOpenApp("about");
+      lines = [
+        `${SYSTEM_COLOPHON.osName} v${SYSTEM_COLOPHON.version} — ${SYSTEM_COLOPHON.edition}`,
+        `Stack : ${SYSTEM_COLOPHON.architecture}`,
+        "→ Opened About SergioOS modal.",
+      ];
+    } else if (cmd === "control" || cmd === "prefs") {
+      onOpenApp("control");
+      lines = ["→ Opened Control Panel — Preferences"];
     } else if (cmd === "ping correos") {
       lines = [
         "PING correos-telecom.ops (Cisco IOS / POST): 56 data bytes",
@@ -719,6 +1004,7 @@ export function TerminalApp({
         "seq=3  time=1.8ms  [inventory audit + airtable/AI db cleanup OK]",
         "seq=4  time=2.0ms  [event log security review & topology docs OK]",
         "4 packets transmitted, 4 received, 0.0% packet loss",
+        "Tip: run 'netops' to open 3-layer topology monitor.",
       ];
     } else if (head === "cat" && arg) {
       const target = resolveProjectQuery(projects, arg);
@@ -738,21 +1024,45 @@ export function TerminalApp({
         lines = [`cat: ${arg}: No such file. Try 'cat systems/01'..'04' or 'cat thesis.md'.`];
       }
     } else if (head === "open" && arg) {
-      const targetProj = resolveProjectQuery(projects, arg);
-      if (targetProj && (arg.includes("system") || arg.includes("sys") || /^\d+$/.test(arg))) {
+      // Support: open systems 01..04 [overview|arch|spec] AND open systems/01..04 [overview|arch|spec]
+      const openArgs = parts.slice(1).map((p) => p.toLowerCase());
+      let targetProj = null;
+      let targetTab = null;
+
+      if (openArgs[0] === "systems" && openArgs.length >= 2) {
+        targetProj = resolveProjectQuery(projects, openArgs[1]);
+        targetTab = resolveSystemsTab(openArgs[2]);
+      } else if (openArgs[0]?.startsWith("systems/") || openArgs[0]?.startsWith("sys-")) {
+        const slashParts = openArgs[0].split("/");
+        targetProj = resolveProjectQuery(
+          projects,
+          slashParts[1] || openArgs[0]
+        );
+        targetTab = resolveSystemsTab(slashParts[2] || openArgs[1]);
+      } else if (/^0?[1-4]$/.test(openArgs[0] || "")) {
+        targetProj = resolveProjectQuery(projects, openArgs[0]);
+        targetTab = resolveSystemsTab(openArgs[1]);
+      }
+
+      if (targetProj) {
+        const resolvedTab = targetTab || "overview";
         if (onOpenProject) {
-          onOpenProject(targetProj.id);
+          onOpenProject(targetProj.id, resolvedTab);
         } else {
           onOpenApp("systems");
         }
-        lines = [`→ Opened Systems Finder at ${targetProj.code} (${targetProj.filename})`];
+        lines = [
+          `→ Launched Systems Finder [${targetProj.code} · ${resolvedTab}] (${targetProj.filename})`,
+        ];
       } else {
-        const appId = resolveAppAlias(arg);
+        const appId = resolveAppAlias(openArgs[0]);
         if (appId) {
           onOpenApp(appId);
           lines = [`→ Focused window: ${appId}`];
         } else {
-          lines = [`open: unknown target '${arg}'. Try readme, systems, systems/01..04, experience, contact.`];
+          lines = [
+            `open: unknown target '${arg}'. Try readme, systems, systems 01..04 [overview|arch|spec], cv, netops, thesis, experience, contact.`,
+          ];
         }
       }
     } else if (head === "focus" && arg) {
@@ -965,7 +1275,7 @@ export function TerminalApp({
 /* ============================================================================
    4. Experience Ledger — Archival Printable Curriculum Window
    ============================================================================ */
-export function ExperienceLedgerApp({ data }) {
+export function ExperienceLedgerApp({ data, onOpenApp }) {
   const locale = data || getPortfolioData("en");
   const { journey, skillDomains, languages, certifications, engineeringStack, profile, ui } =
     locale;
@@ -974,16 +1284,28 @@ export function ExperienceLedgerApp({ data }) {
   return (
     <div className="h-full flex flex-col bg-[#FAF8F3] text-[#1C1B18]">
       <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-7">
-        <div className="flex items-baseline justify-between pb-3 border-b-2 border-[#1C1B18]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b-2 border-[#1C1B18]">
           <h2 style={serifStyle} className="text-3xl text-[#1C1B18]">
             {t.headingPre} <em className="italic">{t.headingItalic}</em>
           </h2>
-          <span
-            style={monoStyle}
-            className="text-[10px] uppercase tracking-[0.12em] text-[#757166]"
-          >
-            {t.span}
-          </span>
+          <div className="flex items-center gap-3">
+            <span
+              style={monoStyle}
+              className="text-[10px] uppercase tracking-[0.12em] text-[#757166]"
+            >
+              {t.span}
+            </span>
+            {onOpenApp && (
+              <button
+                type="button"
+                onClick={() => onOpenApp("cv")}
+                style={monoStyle}
+                className="px-2 py-0.5 border border-[#1C1B18] bg-[#EFECE3] text-[10px] text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+              >
+                {t.openCvCta}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="divide-y divide-[#1C1B18]/15">
@@ -1038,13 +1360,25 @@ export function ExperienceLedgerApp({ data }) {
                 </ul>
               )}
 
-              <div
-                style={monoStyle}
-                className="pt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[#757166]"
-              >
-                {entry.tags.map((tag) => (
-                  <span key={tag}>/ {tag}</span>
-                ))}
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                <div
+                  style={monoStyle}
+                  className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[#757166]"
+                >
+                  {entry.tags.map((tag) => (
+                    <span key={tag}>/ {tag}</span>
+                  ))}
+                </div>
+                {entry.type === "education" && onOpenApp && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenApp("thesis")}
+                    style={monoStyle}
+                    className="text-[10.5px] font-medium text-[#C24E27] hover:text-[#1C1B18] underline underline-offset-4 cursor-pointer shrink-0"
+                  >
+                    {t.inspectThesisCta}
+                  </button>
+                )}
               </div>
             </article>
           ))}
@@ -1072,7 +1406,7 @@ export function ExperienceLedgerApp({ data }) {
                     {d.title}
                   </div>
                 </div>
-                <p className="text-[11.5px] leading-[1.55] text-[#57544B]">
+                <p className="text-[11.5px] leading-[1.55] text-[#57544B] pb-2 mb-2 border-b border-[#1C1B18]/10">
                   {d.summary}
                 </p>
                 <ul className="space-y-1 text-[11.5px] text-[#3B3933]">
@@ -1161,47 +1495,146 @@ export function ExperienceLedgerApp({ data }) {
 }
 
 /* ============================================================================
-   5. Mail Composer — Classic Editorial Dispatch Window
+   5. Mail Composer — Editable Role Templates (EN/ES) + Smart Copy + mailto:
    ============================================================================ */
 export function ContactMailApp({ data, onCopyEmail, copied }) {
   const locale = data || getPortfolioData("en");
-  const { profile, ui } = locale;
+  const { profile, mailTemplates, ui } = locale;
   const t = ui.contact;
-  const mailSubject = profile.mailSubject;
+
+  const [templateId, setTemplateId] = useState(mailTemplates[0].id);
+  const [draftOverrides, setDraftOverrides] = useState({});
+  const [draftCopied, setDraftCopied] = useState(false);
+
+  const activeTemplate =
+    mailTemplates.find((tpl) => tpl.id === templateId) || mailTemplates[0];
+  const draftKey = `${locale.lang}:${activeTemplate.id}`;
+  const currentOverride = draftOverrides[draftKey];
+
+  const subject =
+    currentOverride?.subject !== undefined
+      ? currentOverride.subject
+      : activeTemplate.subject;
+  const body =
+    currentOverride?.body !== undefined
+      ? currentOverride.body
+      : activeTemplate.body;
+
+  const updateDraft = (field, value) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      [draftKey]: {
+        subject: prev[draftKey]?.subject ?? activeTemplate.subject,
+        body: prev[draftKey]?.body ?? activeTemplate.body,
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleCopyFullDraft = async () => {
+    const fullText = `To: ${profile.email}\nSubject: ${subject}\n\n${body}`;
+    try {
+      await navigator.clipboard.writeText(fullText);
+      setDraftCopied(true);
+      setTimeout(() => setDraftCopied(false), 2000);
+    } catch {
+      // Fallback gracefully
+    }
+  };
+
+  const mailtoHref = `mailto:${profile.email}?subject=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(body)}`;
 
   return (
     <div className="h-full flex flex-col bg-[#FAF8F3] text-[#1C1B18]">
       {/* Authentic Mail Header Fields */}
       <div
         style={monoStyle}
-        className="divide-y divide-[#1C1B18]/15 border-b border-[#1C1B18]/20 bg-[#F3F0E7] text-[11px]"
+        className="divide-y divide-[#1C1B18]/15 border-b border-[#1C1B18]/20 bg-[#F3F0E7] text-[11px] shrink-0"
       >
-        <div className="px-4 py-2 flex items-center gap-3">
-          <span className="text-[#757166] w-16 shrink-0">{t.toLabel}</span>
-          <span className="text-[#1C1B18] font-medium truncate">
-            {profile.email}
-          </span>
+        <div className="px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-[#757166] w-16 shrink-0">{t.toLabel}</span>
+            <span className="text-[#1C1B18] font-medium truncate">
+              {profile.email}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onCopyEmail}
+            className="px-2 py-0.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[10px] hover:border-[#1C1B18] cursor-pointer shrink-0"
+          >
+            {copied ? t.copied : t.copyAddress}
+          </button>
         </div>
-        <div className="px-4 py-2 flex items-center gap-3">
-          <span className="text-[#757166] w-16 shrink-0">{t.subjectLabel}</span>
-          <span className="text-[#1C1B18] truncate">{mailSubject}</span>
+
+        {/* Role Templates Selector */}
+        <div className="px-4 py-2 flex flex-wrap items-center gap-2">
+          <span className="text-[#757166] w-16 shrink-0">{t.templateLabel}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {mailTemplates.map((tpl) => {
+              const active = tpl.id === activeTemplate.id;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => setTemplateId(tpl.id)}
+                  className={`px-2 py-0.5 text-[10.5px] border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#1C1B18] text-[#FAF8F3] border-[#1C1B18]"
+                      : "bg-[#FAF8F3] text-[#45423B] border-[#1C1B18]/20 hover:border-[#1C1B18]"
+                  }`}
+                >
+                  [{tpl.label}]
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 sm:p-6 flex flex-col justify-between gap-5">
-        <div className="space-y-2.5">
-          <h2 style={serifStyle} className="text-3xl leading-tight text-[#1C1B18]">
-            {t.headingPre}{" "}
-            <em className="italic text-[#C24E27]">{t.headingItalic}</em>.
-          </h2>
-          <p className="text-[13.5px] leading-[1.7] text-[#45423B]">
-            {profile.contactDescription}
-          </p>
+      {/* Editable Subject & Message Composer */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label
+              htmlFor="mail-subject-input"
+              style={monoStyle}
+              className="block text-[9.5px] uppercase tracking-[0.12em] text-[#757166]"
+            >
+              {t.subjectLabel}
+            </label>
+            <input
+              id="mail-subject-input"
+              type="text"
+              value={subject}
+              onChange={(e) => updateDraft("subject", e.target.value)}
+              className="w-full px-3 py-1.5 bg-[#FAF8F3] border border-[#1C1B18]/25 focus:border-[#1C1B18] outline-none text-xs text-[#1C1B18]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="mail-body-input"
+              style={monoStyle}
+              className="block text-[9.5px] uppercase tracking-[0.12em] text-[#757166]"
+            >
+              {t.messageLabel}
+            </label>
+            <textarea
+              id="mail-body-input"
+              rows={4}
+              value={body}
+              onChange={(e) => updateDraft("body", e.target.value)}
+              className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#1C1B18]/25 focus:border-[#1C1B18] outline-none text-[12.5px] leading-[1.58] text-[#2C2A26] resize-none"
+            />
+          </div>
         </div>
 
         <div className="space-y-2">
           <a
-            href={`mailto:${profile.email}?subject=${encodeURIComponent(mailSubject)}`}
+            href={mailtoHref}
             className="w-full inline-flex items-center justify-between px-4 py-2.5 bg-[#1C1B18] text-[#FAF8F3] text-xs font-medium hover:bg-[#C24E27] transition-colors"
           >
             <span>{t.openClient}</span>
@@ -1209,13 +1642,34 @@ export function ContactMailApp({ data, onCopyEmail, copied }) {
           </a>
 
           <div
-            className={`grid gap-2 ${profile.github ? "grid-cols-3" : "grid-cols-2"}`}
+            className={`grid gap-2 grid-cols-1 ${
+              profile.github ? "sm:grid-cols-4" : "sm:grid-cols-3"
+            }`}
           >
+            <button
+              type="button"
+              onClick={handleCopyFullDraft}
+              style={monoStyle}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 border border-[#1C1B18] bg-[#EFECE3] text-[10.5px] text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+            >
+              {draftCopied ? (
+                <>
+                  <Check size={12} className="text-[#C24E27]" />
+                  <span className="text-[#C24E27]">{t.draftCopied}</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={12} />
+                  <span>{t.copyDraft}</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={onCopyEmail}
               style={monoStyle}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 border border-[#1C1B18]/25 bg-[#EFECE3] text-[11px] hover:border-[#1C1B18] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[10.5px] hover:border-[#1C1B18] transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
