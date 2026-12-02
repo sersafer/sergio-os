@@ -476,7 +476,7 @@ export function QuickReaderView({
 
       {/* Swiss Editorial Sheet Resting on Desktop Putty */}
       <main
-        aria-label="Sergio Sánchez Executive Dossier"
+        aria-label={ui.aria?.executiveDossier || "Sergio Sánchez Executive Dossier"}
         className="max-w-[820px] mx-auto my-5 sm:my-7 px-4 sm:px-0 pb-10"
       >
         <div className="bg-[#FAF8F3] border border-[#1C1B18] shadow-[5px_5px_0px_rgba(28,27,24,0.20)] px-5 sm:px-10 py-7 sm:py-9 space-y-8 text-[#1C1B18]">

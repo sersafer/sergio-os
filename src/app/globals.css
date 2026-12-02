@@ -46,8 +46,75 @@
   animation: os-cursor-blink 1.05s steps(1, end) infinite;
 }
 
+@keyframes os-start-beacon {
+  0%,
+  100% {
+    outline-offset: 2px;
+    box-shadow: 3px 3px 0px rgba(194, 78, 39, 0.30);
+  }
+  50% {
+    outline-offset: 6px;
+    box-shadow: 5px 5px 0px rgba(194, 78, 39, 0.45);
+  }
+}
+
+@keyframes os-start-tag-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.os-start-beacon {
+  outline: 1.5px dashed #c24e27;
+  outline-offset: 2px;
+  animation: os-start-beacon 2.1s ease-in-out infinite;
+}
+
+.os-start-tag {
+  animation: os-start-tag-nudge 2.1s ease-in-out infinite;
+}
+
+/* Tactile physical Post-it note (curled bottom-right edge & lift shadow) */
+.os-postit {
+  background: linear-gradient(
+    180deg,
+    #f5e9aa 0%,
+    #f5e9aa 72%,
+    #faf1c4 89%,
+    #e9d988 100%
+  );
+  border: 1px solid #1c1b18;
+  border-bottom-right-radius: 62px 13px;
+  box-shadow: 2px 3px 0px rgba(28, 27, 24, 0.14);
+}
+
+.os-postit-shadow {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  width: 76%;
+  height: 24px;
+  background: rgba(28, 27, 24, 0.24);
+  filter: blur(5px);
+  transform: rotate(2.8deg);
+  transform-origin: bottom left;
+  pointer-events: none;
+}
+
+.os-postit-collapsed {
+  background: #f5e9aa;
+  border: 1px solid #1c1b18;
+  box-shadow: 3px 3px 0px rgba(28, 27, 24, 0.16);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .os-cursor-blink {
+  .os-cursor-blink,
+  .os-start-beacon,
+  .os-start-tag {
     animation: none;
     opacity: 1;
   }

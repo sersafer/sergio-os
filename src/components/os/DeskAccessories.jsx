@@ -469,12 +469,13 @@ export function ThesisSpecApp({ data, onOpenProject }) {
 export function AboutSergioOSApp({ data, onOpenApp }) {
   const locale = data || getPortfolioData("en");
   const t = locale.ui.about;
+  const colophon = locale.ui.colophon || SYSTEM_COLOPHON;
 
   const rows = [
-    [t.architecture, SYSTEM_COLOPHON.architecture],
+    [t.architecture, colophon.architecture],
     [t.typography, SYSTEM_COLOPHON.typography],
-    [t.audioEngine, SYSTEM_COLOPHON.audioEngine],
-    [t.loadedModules, SYSTEM_COLOPHON.modules],
+    [t.audioEngine, colophon.audioEngine],
+    [t.loadedModules, colophon.modules],
   ];
 
   return (
@@ -493,7 +494,7 @@ export function AboutSergioOSApp({ data, onOpenApp }) {
               style={monoStyle}
               className="text-[10.5px] text-[#C24E27] mt-1 uppercase tracking-wider"
             >
-              {t.versionPrefix} {SYSTEM_COLOPHON.version} · {SYSTEM_COLOPHON.edition}
+              {t.versionPrefix} {SYSTEM_COLOPHON.version} · {colophon.edition}
             </p>
           </div>
         </div>
@@ -603,7 +604,7 @@ export function ControlPanelApp({
                     )}
                   </span>
                   <span className="text-xs font-medium text-[#1C1B18] truncate">
-                    {wp.name}
+                    {wp.names?.[lang] || wp.name}
                   </span>
                 </button>
               );

@@ -58,12 +58,28 @@ const monoStyle = {
   fontFamily: "var(--font-os-mono), ui-monospace, monospace",
 };
 
-const STORAGE_KEY = "sergioos.state.v1";
+const STORAGE_KEY = "sergioos.state.v4";
+const LEGACY_STORAGE_KEYS = [
+  "sergioos.state.v3",
+  "sergioos.state.v2",
+  "sergioos.state.v1",
+];
 const LANG_STORAGE_KEY = "sergioos.lang";
 const MIN_WIN_W = 360;
 const MIN_WIN_H = 240;
-const NOTE_WIDTH = 276;
-const NOTE_APPROX_H = 166;
+const NOTE_APPROX_H = 275;
+
+function getNoteWidth(vw = 1280) {
+  if (vw >= 1360) return 332;
+  if (vw >= 1120) return 316;
+  return 280;
+}
+
+function getNoteArrowGap(vw = 1280) {
+  if (vw >= 1360) return 96;
+  if (vw >= 1120) return 86;
+  return 56;
+}
 
 let sharedAudioCtx = null;
 
@@ -91,6 +107,7 @@ const WALLPAPERS = [
   {
     id: "putty",
     name: "Warm Putty",
+    names: { en: "Warm Putty", es: "Putty Cálido" },
     dark: false,
     style: {
       backgroundColor: "#DDDAD0",
@@ -102,6 +119,7 @@ const WALLPAPERS = [
   {
     id: "drafting",
     name: "Drafting Grid",
+    names: { en: "Drafting Grid", es: "Retícula Técnica" },
     dark: false,
     style: {
       backgroundColor: "#E4E1D8",
@@ -113,6 +131,7 @@ const WALLPAPERS = [
   {
     id: "olive",
     name: "Olive Studio",
+    names: { en: "Olive Studio", es: "Estudio Oliva" },
     dark: false,
     style: {
       backgroundColor: "#C8CEC2",
@@ -124,6 +143,7 @@ const WALLPAPERS = [
   {
     id: "graphite",
     name: "Studio Graphite",
+    names: { en: "Studio Graphite", es: "Grafito Estudio" },
     dark: true,
     style: {
       backgroundColor: "#242320",
@@ -134,46 +154,53 @@ const WALLPAPERS = [
   },
 ];
 
+function getWallpaperName(wp, lang = "en") {
+  return wp?.names?.[lang] || wp?.name || "";
+}
+
 function getInitialLayout(vw = 1280, vh = 720) {
   const deskH = Math.max(540, vh - 28);
   const safeBottom = deskH - 72; // clear of bottom dock
-  const safeRight = Math.max(660, vw - 122); // clear of right icons column
-  const gap = vw >= 1360 ? 24 : 16;
-  const marginX = vw >= 1360 ? 36 : 24;
-  const marginY = vw >= 1360 ? 24 : 18;
+  const safeRight = Math.max(420, vw - 128); // clear of right icons column
+  const gap = vw >= 1360 ? 28 : vw >= 1120 ? 22 : 16;
+  const marginX = vw >= 1360 ? 36 : vw >= 1120 ? 28 : 18;
+  const marginY = vw >= 1360 ? 26 : 20;
 
-  const availW = Math.max(700, safeRight - marginX - gap);
-  const readmeW = Math.min(630, Math.max(380, Math.round(availW * 0.525)));
-  const termW = Math.min(590, Math.max(320, availW - readmeW));
+  const noteW = getNoteWidth(vw);
+  const arrowGap = getNoteArrowGap(vw);
+  const rightIconsLeft = vw - 20 - 94; // matches right-5 (20px) + w-[94px]
+  const noteX = Math.max(marginX, rightIconsLeft - arrowGap - noteW);
+  const noteY = vw >= 1360 ? 24 : 20;
+
+  const leftAvailW = noteX - marginX - gap;
+  const fitsLeftOfNote = leftAvailW >= 460;
+  const readmeMax = vw >= 1360 ? 650 : 640;
+  const readmeW = fitsLeftOfNote
+    ? Math.min(readmeMax, leftAvailW)
+    : Math.min(600, Math.max(MIN_WIN_W, safeRight - marginX));
   const readmeX = marginX;
-  const termX = readmeX + readmeW + gap;
-
   const readmeH = Math.min(610, Math.max(400, safeBottom - marginY - 12));
-  const termH = Math.min(
-    450,
-    Math.max(260, safeBottom - marginY - NOTE_APPROX_H - gap - 8)
-  );
-  const noteX = termX;
-  const noteY = Math.max(
-    marginY + termH + gap,
-    Math.min(safeBottom - NOTE_APPROX_H - 6, marginY + termH + gap)
-  );
 
-  const sysW = Math.min(780, Math.max(540, safeRight - 130));
+  const termW = Math.min(580, Math.max(360, safeRight - marginX - 180));
+  const termH = Math.min(450, Math.max(280, safeBottom - marginY - 40));
+  const termX = Math.max(marginX, safeRight - termW);
+  const termY = marginY + 12;
+
+  const sysW = Math.min(780, Math.max(MIN_WIN_W, safeRight - 130));
   const sysH = Math.min(535, Math.max(400, safeBottom - 56));
-  const expW = Math.min(690, Math.max(480, safeRight - 170));
+  const expW = Math.min(690, Math.max(MIN_WIN_W, safeRight - 170));
   const expH = Math.min(545, Math.max(400, safeBottom - 64));
-  const cvW = Math.min(760, Math.max(540, safeRight - 140));
+  const cvW = Math.min(760, Math.max(MIN_WIN_W, safeRight - 140));
   const cvH = Math.min(565, Math.max(410, safeBottom - 52));
-  const thesisW = Math.min(660, Math.max(480, safeRight - 180));
+  const thesisW = Math.min(660, Math.max(MIN_WIN_W, safeRight - 180));
   const thesisH = Math.min(525, Math.max(400, safeBottom - 64));
-  const contactW = 505;
+  const contactW = Math.min(505, Math.max(MIN_WIN_W, safeRight - 40));
   const contactH = Math.min(460, Math.max(380, safeBottom - 70));
 
   return {
     windows: {
       readme: {
-        open: true,
+        open: false,
         minimized: false,
         shaded: false,
         maximized: false,
@@ -184,12 +211,12 @@ function getInitialLayout(vw = 1280, vh = 720) {
         z: 22,
       },
       terminal: {
-        open: true,
+        open: false,
         minimized: false,
         shaded: false,
         maximized: false,
         x: termX,
-        y: marginY,
+        y: termY,
         w: termW,
         h: termH,
         z: 18,
@@ -307,8 +334,9 @@ function clampWindowsToViewport(winMap, vw, vh) {
 
 function clampNotePos(pos, vw, vh) {
   const deskH = Math.max(480, vh - 28);
+  const noteW = getNoteWidth(vw);
   return {
-    x: Math.max(8, Math.min(pos.x, Math.max(8, vw - NOTE_WIDTH - 16))),
+    x: Math.max(8, Math.min(pos.x, Math.max(8, vw - noteW - 16))),
     y: Math.max(8, Math.min(pos.y, Math.max(8, deskH - NOTE_APPROX_H - 72))),
   };
 }
@@ -386,8 +414,9 @@ export default function SergioOS({ initialData }) {
   const [lang, setLang] = useState("en");
   const [windows, setWindows] = useState(() => defaultLayout.windows);
   const [notePos, setNotePos] = useState(() => defaultLayout.notePos);
-  const [focusedId, setFocusedId] = useState("readme");
-  const [selectedIcon, setSelectedIcon] = useState("readme");
+  const [focusedId, setFocusedId] = useState(null);
+  const [selectedIcon, setSelectedIcon] = useState(null);
+  const [hasStarted, setHasStarted] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState(
     () => (initialData || getPortfolioData("en")).projects[0].id
   );
@@ -407,12 +436,17 @@ export default function SergioOS({ initialData }) {
 
   const [wallpaperIdx, setWallpaperIdx] = useState(0);
   const [showNote, setShowNote] = useState(true);
+  const [noteCollapsed, setNoteCollapsed] = useState(false);
+  const [noteDragged, setNoteDragged] = useState(false);
+  const [noteZ, setNoteZ] = useState(24);
   const [sfx, setSfx] = useState(true);
   const [clock, setClock] = useState("Madrid");
   const [copied, setCopied] = useState(false);
 
   const hydratedRef = useRef(false);
   const quickInputRef = useRef(null);
+  const desktopRef = useRef(null);
+  const noteRef = useRef(null);
 
   const localeData = useMemo(() => {
     if (lang === "en" && initialData) return initialData;
@@ -421,6 +455,7 @@ export default function SergioOS({ initialData }) {
 
   const { profile, projects, ui } = localeData;
   const wallpaper = WALLPAPERS[wallpaperIdx] || WALLPAPERS[0];
+  const wallpaperName = getWallpaperName(wallpaper, lang);
 
   const apps = useMemo(
     () =>
@@ -563,7 +598,8 @@ export default function SergioOS({ initialData }) {
       if (!silent) playClick(760);
       setWindows((prev) => {
         if (!prev[id]) return prev;
-        const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
+        const nextZ =
+          Math.max(30, noteZ, ...Object.values(prev).map((w) => w.z)) + 1;
         return {
           ...prev,
           [id]: {
@@ -575,12 +611,20 @@ export default function SergioOS({ initialData }) {
         };
       });
       setFocusedId(id);
+      setHasStarted(true);
       if (APP_META.some((a) => a.id === id)) {
         setSelectedIcon(id);
       }
     },
-    [playClick]
+    [playClick, noteZ]
   );
+
+  const raiseNoteZ = useCallback(() => {
+    setNoteZ((curr) => {
+      const maxWinZ = Math.max(24, ...Object.values(windows).map((w) => w.z));
+      return Math.max(curr, maxWinZ) + 1;
+    });
+  }, [windows]);
 
   const openTargetApp = useCallback(
     (target, silent = false) => {
@@ -595,6 +639,7 @@ export default function SergioOS({ initialData }) {
       }
       if (typeof window !== "undefined" && window.innerWidth < 768) {
         if (!silent) playClick(760);
+        setHasStarted(true);
         setMobileApp(target);
       } else {
         focusWindow(target, silent);
@@ -722,7 +767,7 @@ export default function SergioOS({ initialData }) {
     const vh = typeof window !== "undefined" ? window.innerHeight : 720;
     const deskH = Math.max(480, vh - 28);
     const safeBottom = deskH - 72;
-    const safeRight = Math.max(660, vw - 122);
+    const safeRight = Math.max(420, vw - 128);
 
     setWindows((prev) => {
       const openIds = ALL_WINDOW_META.map((a) => a.id).filter(
@@ -787,9 +832,13 @@ export default function SergioOS({ initialData }) {
     const fresh = getInitialLayout(vw, vh);
     setWindows(fresh.windows);
     setNotePos(fresh.notePos);
-    setFocusedId("readme");
-    setSelectedIcon("readme");
+    setFocusedId(null);
+    setSelectedIcon(null);
+    setHasStarted(false);
     setShowNote(true);
+    setNoteCollapsed(false);
+    setNoteDragged(false);
+    setNoteZ(24);
     setReaderMode(false);
     setOpenMenu(null);
     setMobileApp(null);
@@ -805,20 +854,24 @@ export default function SergioOS({ initialData }) {
     playClick(860);
     const nextIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
     setWallpaperIdx(nextIdx);
-    return WALLPAPERS[nextIdx].name;
-  }, [playClick, wallpaperIdx]);
+    return getWallpaperName(WALLPAPERS[nextIdx], lang);
+  }, [playClick, wallpaperIdx, lang]);
 
   const setWallpaperById = useCallback(
     (id) => {
+      const q = id.toLowerCase();
       const idx = WALLPAPERS.findIndex(
-        (w) => w.id === id.toLowerCase() || w.name.toLowerCase().includes(id.toLowerCase())
+        (w) =>
+          w.id === q ||
+          w.name.toLowerCase().includes(q) ||
+          (w.names?.es && w.names.es.toLowerCase().includes(q))
       );
       if (idx < 0) return null;
       playClick(860);
       setWallpaperIdx(idx);
-      return WALLPAPERS[idx].name;
+      return getWallpaperName(WALLPAPERS[idx], lang);
     },
-    [playClick]
+    [playClick, lang]
   );
 
   const handleSetSfx = useCallback(
@@ -897,11 +950,22 @@ export default function SergioOS({ initialData }) {
           }
           if (typeof parsed.sfx === "boolean") setSfx(parsed.sfx);
           if (typeof parsed.showNote === "boolean") setShowNote(parsed.showNote);
-          if (parsed.notePos && typeof parsed.notePos.x === "number") {
+          if (typeof parsed.noteCollapsed === "boolean") {
+            setNoteCollapsed(parsed.noteCollapsed);
+          }
+          if (
+            parsed.noteDragged === true &&
+            parsed.notePos &&
+            typeof parsed.notePos.x === "number"
+          ) {
+            setNoteDragged(true);
             baseLayout = {
               ...baseLayout,
               notePos: clampNotePos(parsed.notePos, vw, vh),
             };
+          }
+          if (typeof parsed.hasStarted === "boolean") {
+            setHasStarted(parsed.hasStarted);
           }
           if (parsed.windows && parsed.windows.readme) {
             const merged = {};
@@ -911,10 +975,35 @@ export default function SergioOS({ initialData }) {
                 ...(parsed.windows[id] || {}),
               };
             });
+            const clamped = clampWindowsToViewport(merged, vw, vh);
             baseLayout = {
               ...baseLayout,
-              windows: clampWindowsToViewport(merged, vw, vh),
+              windows: clamped,
             };
+            const topId = findNextVisibleFocus(clamped, null);
+            if (topId) {
+              setFocusedId(topId);
+              setHasStarted(true);
+              if (APP_META.some((a) => a.id === topId)) {
+                setSelectedIcon(topId);
+              }
+            }
+          }
+        } else {
+          // Carry over non-layout user preferences (surface/audio) from v2/v1 if present
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            const legacyRaw = window.localStorage.getItem(legacyKey);
+            if (legacyRaw) {
+              const legacy = JSON.parse(legacyRaw);
+              if (
+                typeof legacy.wallpaperIdx === "number" &&
+                WALLPAPERS[legacy.wallpaperIdx]
+              ) {
+                setWallpaperIdx(legacy.wallpaperIdx);
+              }
+              if (typeof legacy.sfx === "boolean") setSfx(legacy.sfx);
+              break;
+            }
           }
         }
       } catch {
@@ -924,6 +1013,7 @@ export default function SergioOS({ initialData }) {
       // 3. Apply URL hash route on top if present
       const route = parseHashRoute(window.location.hash, enProjects);
       if (route) {
+        setHasStarted(true);
         if (route.reader) {
           setReaderMode(true);
         } else if (route.app && baseLayout.windows[route.app]) {
@@ -992,7 +1082,7 @@ export default function SergioOS({ initialData }) {
       cancelled = true;
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, []);
+  }, [findNextVisibleFocus]);
 
   // Persist workspace preferences & layout to localStorage
   useEffect(() => {
@@ -1004,6 +1094,9 @@ export default function SergioOS({ initialData }) {
           wallpaperIdx,
           sfx,
           showNote,
+          noteCollapsed,
+          noteDragged,
+          hasStarted,
           notePos,
           windows,
         })
@@ -1011,7 +1104,16 @@ export default function SergioOS({ initialData }) {
     } catch {
       // Ignore storage errors
     }
-  }, [wallpaperIdx, sfx, showNote, notePos, windows]);
+  }, [
+    wallpaperIdx,
+    sfx,
+    showNote,
+    noteCollapsed,
+    noteDragged,
+    hasStarted,
+    notePos,
+    windows,
+  ]);
 
   // Keep windows and NOTE.TXT cleanly within bounds on viewport resize
   useEffect(() => {
@@ -1228,15 +1330,18 @@ export default function SergioOS({ initialData }) {
         action: "email",
         value: null,
       },
-      ...WALLPAPERS.map((wp, idx) => ({
-        id: `wp-${wp.id}`,
-        group: g.surfaces,
-        label: wp.name,
-        meta: `theme ${wp.id}`,
-        keywords: `surface wallpaper theme ${wp.id} ${wp.name}`,
-        action: "wallpaper",
-        value: idx,
-      })),
+      ...WALLPAPERS.map((wp, idx) => {
+        const wpLabel = getWallpaperName(wp, lang);
+        return {
+          id: `wp-${wp.id}`,
+          group: g.surfaces,
+          label: wpLabel,
+          meta: `theme ${wp.id}`,
+          keywords: `surface wallpaper theme ${wp.id} ${wp.names?.en || wp.name} ${wp.names?.es || ""}`,
+          action: "wallpaper",
+          value: idx,
+        };
+      }),
     ];
 
     const q = quickQuery.trim().toLowerCase();
@@ -1339,13 +1444,23 @@ export default function SergioOS({ initialData }) {
   const startDragNote = (e) => {
     if (e.target.closest("button")) return;
     playClick(700);
+    raiseNoteZ();
     const startX = e.clientX;
     const startY = e.clientY;
-    const orig = notePos;
+    let orig = notePos;
+    if (!noteDragged && noteRef.current && desktopRef.current) {
+      const nRect = noteRef.current.getBoundingClientRect();
+      const dRect = desktopRef.current.getBoundingClientRect();
+      orig = {
+        x: Math.round(nRect.left - dRect.left),
+        y: Math.round(nRect.top - dRect.top),
+      };
+    }
 
     const onMove = (ev) => {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) setNoteDragged(true);
       setNotePos(
         clampNotePos(
           { x: orig.x + dx, y: orig.y + dy },
@@ -1441,7 +1556,7 @@ export default function SergioOS({ initialData }) {
         <TerminalApp
           data={localeData}
           lang={lang}
-          wallpaperName={wallpaper.name}
+          wallpaperName={wallpaperName}
           onOpenApp={openTargetApp}
           onOpenProject={openProjectTarget}
           onCycleWallpaper={cycleWallpaper}
@@ -1525,6 +1640,9 @@ export default function SergioOS({ initialData }) {
     readerMode || isMobileViewport === false ? "h2" : "h1";
 
   const activeMobileMeta = allWindows.find((a) => a.id === mobileApp);
+  const hasAnyWindowOpen = Object.values(windows).some((w) => w?.open);
+  const highlightReadmeDesktop = !hasStarted && !hasAnyWindowOpen;
+  const highlightReadmeMobile = !hasStarted && !mobileApp;
 
   return (
     <>
@@ -1752,7 +1870,7 @@ export default function SergioOS({ initialData }) {
                         }}
                         className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                       >
-                        <span>{wp.name}</span>
+                        <span>{getWallpaperName(wp, lang)}</span>
                         {wallpaperIdx === idx && <span>✓</span>}
                       </button>
                     ))}
@@ -1911,6 +2029,23 @@ export default function SergioOS({ initialData }) {
               </button>
             </div>
 
+            {!showNote && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick(780);
+                  setShowNote(true);
+                  setNoteCollapsed(false);
+                  raiseNoteZ();
+                }}
+                style={monoStyle}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#1C1B18]/60 bg-[#F5E9AA] text-[10px] font-medium text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#F5E9AA] transition-colors cursor-pointer"
+              >
+                <span>?</span>
+                <span>{ui.note.reopenLabel}</span>
+              </button>
+            )}
+
             {/* Quick Launch trigger */}
             <button
               type="button"
@@ -1921,7 +2056,7 @@ export default function SergioOS({ initialData }) {
                 setQuickSelectedIdx(0);
                 setQuickLaunchOpen(true);
               }}
-              aria-label="Open Quick Launch (Cmd/Ctrl+K)"
+              aria-label={ui.aria?.quickLaunchTrigger || "Open Quick Launch (Cmd/Ctrl+K)"}
               className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#1C1B18]/30 bg-[#EFECE3] text-[10px] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
             >
               <Search size={10} />
@@ -1986,7 +2121,8 @@ export default function SergioOS({ initialData }) {
 
         {/* DESKTOP WORKSPACE (md+, hidden while Quick Reader Mode is active) */}
         <main
-          aria-label="SergioOS Desktop Workspace"
+          ref={desktopRef}
+          aria-label={ui.aria?.desktopWorkspace || "SergioOS Desktop Workspace"}
           hidden={readerMode}
           aria-hidden={readerMode}
           onPointerDown={(e) => {
@@ -1998,6 +2134,61 @@ export default function SergioOS({ initialData }) {
               : "hidden md:block relative h-[calc(100dvh-1.75rem)] w-full overflow-hidden"
           }
         >
+          {/* Swiss Editorial Desktop Watermark Centerpiece (gives calm presence to empty desk) */}
+          <div
+            aria-hidden="true"
+            data-os-watermark="true"
+            className={`pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center transition-colors duration-300 ${
+              highlightReadmeDesktop ? "z-[25]" : "z-0"
+            }`}
+          >
+            <div
+              style={monoStyle}
+              className={`text-[9.5px] uppercase tracking-[0.22em] mb-2 ${
+                highlightReadmeDesktop
+                  ? "text-[#FAF8F3]/35"
+                  : wallpaper.dark
+                  ? "text-[#FAF8F3]/26"
+                  : "text-[#1C1B18]/30"
+              }`}
+            >
+              {ui.note.watermarkEyebrow}
+            </div>
+            <div
+              style={serifStyle}
+              className={`text-[46px] lg:text-[56px] leading-[1.02] tracking-[-0.02em] whitespace-nowrap ${
+                highlightReadmeDesktop
+                  ? "text-[#FAF8F3]/30"
+                  : wallpaper.dark
+                  ? "text-[#FAF8F3]/22"
+                  : "text-[#1C1B18]/22"
+              }`}
+            >
+              {profile.shortName}
+            </div>
+            <div
+              className={`w-24 h-px mx-auto my-3 ${
+                highlightReadmeDesktop
+                  ? "bg-[#FAF8F3]/25"
+                  : wallpaper.dark
+                  ? "bg-[#FAF8F3]/20"
+                  : "bg-[#1C1B18]/20"
+              }`}
+            />
+            <div
+              style={monoStyle}
+              className={`text-[10px] uppercase tracking-[0.16em] whitespace-nowrap ${
+                highlightReadmeDesktop
+                  ? "text-[#FAF8F3]/40"
+                  : wallpaper.dark
+                  ? "text-[#FAF8F3]/30"
+                  : "text-[#1C1B18]/35"
+              }`}
+            >
+              {ui.note.watermarkSubtitle}
+            </div>
+          </div>
+
           <div
             aria-hidden="true"
             style={monoStyle}
@@ -2005,99 +2196,218 @@ export default function SergioOS({ initialData }) {
               wallpaper.dark ? "text-[#FAF8F3]/25" : "text-[#1C1B18]/30"
             }`}
           >
-            SERGIO SÁNCHEZ · MADRID · REV 2026
+            SERGIOOS · REV 2026 · 40.4168° N
           </div>
 
-          {/* Classic Butter-Yellow Draggable Desktop Sticky Note (positioned below Terminal) */}
+          {/* First-Visit Spotlight Veil (dims background until first app opens; keeps Note, Arrow & ReadMe bright) */}
+          {highlightReadmeDesktop && (
+            <div
+              aria-hidden="true"
+              data-os-start-scrim="true"
+              className="pointer-events-none absolute inset-0 z-20 bg-[#1C1B18]/52 transition-opacity duration-300"
+            />
+          )}
+
+          {/* Hand-Drawn Archival Ink Arrow bridging NOTE.TXT -> ReadMe.md icon (CSS-anchored: zero reload jump) */}
+          {highlightReadmeDesktop && showNote && !noteCollapsed && !noteDragged && (
+            <svg
+              aria-hidden="true"
+              data-os-start-arrow="true"
+              viewBox="0 0 92 54"
+              fill="none"
+              className="pointer-events-none absolute z-30 overflow-visible right-[122px] top-[34px] w-[48px] lg:w-[74px] h-[46px]"
+            >
+              <path
+                d="M 4 38 C 28 36, 52 24, 82 14"
+                stroke="#1C1B18"
+                strokeOpacity="0.45"
+                strokeWidth="4"
+                strokeLinecap="round"
+                transform="translate(1.5, 2)"
+              />
+              <path
+                d="M 4 38 C 28 36, 52 24, 82 14"
+                stroke="#F5E9AA"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 70 9 L 84 13.5 L 75 24"
+                stroke="#1C1B18"
+                strokeOpacity="0.45"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                transform="translate(1.5, 2)"
+              />
+              <path
+                d="M 70 9 L 84 13.5 L 75 24"
+                stroke="#F5E9AA"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+
+          {/* Tactile Archival Butter-Yellow Post-it Note (NOTE.TXT — CSS right-anchored until dragged: zero reload jump) */}
           {showNote && (
             <aside
+              ref={noteRef}
               aria-label={ui.note.title}
-              style={{ left: notePos.x, top: notePos.y, width: NOTE_WIDTH }}
-              className="absolute bg-[#F5E9AA] border border-[#1C1B18]/80 shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18] z-10"
+              data-os-note="desktop"
+              onPointerDown={(e) => {
+                if (!e.target.closest("button")) raiseNoteZ();
+              }}
+              style={
+                noteDragged
+                  ? {
+                      left: notePos.x,
+                      top: notePos.y,
+                      zIndex: highlightReadmeDesktop ? Math.max(noteZ, 30) : noteZ,
+                    }
+                  : {
+                      zIndex: highlightReadmeDesktop ? Math.max(noteZ, 30) : noteZ,
+                    }
+              }
+              className={`absolute w-[280px] lg:w-[316px] 2xl:w-[332px] ${
+                noteDragged ? "" : "right-[178px] lg:right-[206px] top-5"
+              }`}
             >
+              {!noteCollapsed && (
+                <div aria-hidden="true" className="os-postit-shadow" />
+              )}
               <div
-                onPointerDown={startDragNote}
-                title={ui.note.dragHint}
-                className="h-5 px-2 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex items-center justify-between cursor-grab active:cursor-grabbing"
+                className={`relative text-[#1C1B18] ${
+                  noteCollapsed ? "os-postit-collapsed" : "os-postit"
+                }`}
               >
-                <span
-                  style={monoStyle}
-                  className="text-[9px] uppercase tracking-wider text-[#5A5226]"
+                <div
+                  onPointerDown={startDragNote}
+                  title={ui.note.dragHint}
+                  className={`h-7 px-3 bg-[#E9DA8C] ${
+                    noteCollapsed ? "" : "border-b border-[#1C1B18]/35"
+                  } flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing`}
                 >
-                  {ui.note.title}
-                </span>
-                <button
-                  type="button"
-                  aria-label={ui.note.hide}
-                  onClick={() => {
-                    playClick(520);
-                    setShowNote(false);
-                  }}
-                  className="w-3 h-3 border border-[#1C1B18]/40 text-[9px] leading-none flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#F5E9AA] cursor-pointer"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="p-3 text-[11.5px] leading-[1.52] space-y-1.5 select-text">
-                <p className="font-semibold">{ui.note.heading}</p>
-                <p className="text-[#3C371C]">
-                  {ui.note.bodyBefore}{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playClick(800);
-                      setQuickQuery("");
-                      setQuickSelectedIdx(0);
-                      setQuickLaunchOpen(true);
-                    }}
+                  <span
                     style={monoStyle}
-                    className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
+                    className="text-[10px] font-medium uppercase tracking-wider text-[#4C4520] truncate"
                   >
-                    ⌘K
-                  </button>{" "}
-                  {ui.note.bodyMid}{" "}
-                  <button
-                    type="button"
-                    onClick={() => focusWindow("systems")}
-                    style={monoStyle}
-                    className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
-                  >
-                    open systems
-                  </button>{" "}
-                  {ui.note.bodyAfter}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  style={monoStyle}
-                  className="inline-flex items-center gap-1.5 pt-0.5 text-[10.5px] font-medium underline underline-offset-2 text-[#1C1B18] hover:text-[#C24E27] cursor-pointer"
-                >
-                  {copied ? <Check size={11} /> : <Copy size={11} />}
-                  <span>{copied ? ui.note.copiedCta : ui.note.copyCta}</span>
-                </button>
+                    {ui.note.title}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={
+                        noteCollapsed ? ui.note.expandLabel : ui.note.collapseLabel
+                      }
+                      aria-expanded={!noteCollapsed}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => {
+                        playClick(700);
+                        setNoteCollapsed((c) => !c);
+                      }}
+                      className="w-4 h-4 bg-[#FAF8F3]/75 border border-[#1C1B18]/45 text-[10px] leading-none flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#F5E9AA] cursor-pointer"
+                    >
+                      {noteCollapsed ? "+" : "–"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={ui.note.dismissLabel || ui.note.hide}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => {
+                        playClick(520);
+                        setShowNote(false);
+                      }}
+                      className="w-4 h-4 bg-[#FAF8F3]/75 border border-[#1C1B18]/45 text-[10px] leading-none flex items-center justify-center hover:bg-[#C24E27] hover:text-[#FAF8F3] hover:border-[#C24E27] cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+
+                {!noteCollapsed && (
+                  <div className="p-3.5 pb-4 space-y-2.5 select-text">
+                    <div className="space-y-1">
+                      <p className="font-semibold text-[13.5px] leading-snug text-[#1C1B18]">
+                        {ui.note.heading}
+                      </p>
+                      <p className="text-[12px] leading-[1.45] text-[#2F2B17]">
+                        {ui.note.intro}
+                      </p>
+                    </div>
+
+                    <div className="px-3 py-2 bg-[#FAF8F3]/80 border border-[#1C1B18]/20 border-l-2 border-l-[#C24E27] space-y-1">
+                      <div
+                        style={monoStyle}
+                        className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#C24E27]"
+                      >
+                        <span className="w-1.5 h-1.5 bg-[#C24E27] shrink-0" />
+                        <span>{ui.note.startLabel}</span>
+                      </div>
+                      <p className="text-[12px] leading-[1.4] text-[#1C1B18]">
+                        {ui.note.startTextBefore}{" "}
+                        <strong
+                          style={monoStyle}
+                          className="px-1 py-0.5 bg-[#1C1B18] text-[#FAF8F3] text-[11px] font-medium"
+                        >
+                          {ui.note.startTargetName}
+                        </strong>{" "}
+                        {ui.note.startTextAfter}
+                      </p>
+                    </div>
+
+                    <p
+                      style={monoStyle}
+                      className="pt-1.5 border-t border-[#1C1B18]/20 text-[10px] leading-snug text-[#5A5226] pr-3"
+                    >
+                      {ui.note.desktopTip}
+                    </p>
+                  </div>
+                )}
               </div>
             </aside>
           )}
 
           {/* Right-Edge Column of Strictly 6 Fixed Hand-Crafted Desktop Icons */}
-          <div className="absolute right-5 top-4 flex flex-col gap-3 z-10">
+          <div
+            data-os-desktop-icons="true"
+            className="absolute right-5 top-5 flex flex-col gap-3"
+          >
             {apps.map((app) => {
               const Icon = app.Icon;
               const isSel = selectedIcon === app.id;
+              const isStartHighlight =
+                app.id === "readme" && highlightReadmeDesktop;
               return (
                 <button
                   key={app.id}
                   type="button"
+                  data-start-highlight={isStartHighlight ? "true" : undefined}
                   onClick={() => focusWindow(app.id)}
-                  className="group flex flex-col items-center gap-1 w-[84px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C24E27]"
+                  className={`group relative flex flex-col items-center gap-1 w-[94px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C24E27] transition-all ${
+                    isStartHighlight
+                      ? "z-30 os-start-beacon bg-[#FAF8F3] border-[1.5px] border-[#C24E27] py-1.5 px-1"
+                      : "z-10"
+                  }`}
                 >
+                  {isStartHighlight && (
+                    <span
+                      style={monoStyle}
+                      className="os-start-tag px-1.5 py-0.5 bg-[#C24E27] text-[#FAF8F3] text-[8.5px] font-semibold uppercase tracking-[0.1em] leading-none"
+                    >
+                      ▼ {ui.note.startBadge}
+                    </span>
+                  )}
                   <span className="transition-transform duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0">
                     <Icon className="w-10 h-10" />
                   </span>
                   <span
                     style={monoStyle}
-                    className={`px-1.5 py-0.5 text-[10.5px] leading-tight transition-colors ${
-                      isSel
+                    className={`px-1.5 py-0.5 text-[10.5px] leading-tight whitespace-nowrap transition-colors ${
+                      isStartHighlight
+                        ? "bg-[#C24E27] text-[#FAF8F3] font-medium"
+                        : isSel
                         ? "bg-[#1C1B18] text-[#FAF8F3]"
                         : wallpaper.dark
                         ? "text-[#FAF8F3] bg-[#1C1B18]/75 group-hover:bg-[#1C1B18]"
@@ -2270,7 +2580,9 @@ export default function SergioOS({ initialData }) {
           {/* Crisp Archival Platinum Taskbar Dock (Strictly 6 Fixed Apps) */}
           <nav
             aria-label={ui.window.dockAria}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40"
+            className={`absolute bottom-4 left-1/2 -translate-x-1/2 ${
+              highlightReadmeDesktop ? "z-10" : "z-40"
+            }`}
           >
             <div className="flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
               {apps.map((app) => {
@@ -2279,6 +2591,8 @@ export default function SergioOS({ initialData }) {
                 const isOpen = win?.open;
                 const isMin = win?.minimized;
                 const isAct = focusedId === app.id && isOpen && !isMin;
+                const isStartDock =
+                  app.id === "readme" && highlightReadmeDesktop;
                 return (
                   <button
                     key={app.id}
@@ -2289,6 +2603,8 @@ export default function SergioOS({ initialData }) {
                     className={`relative px-2 py-1.5 flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
                       isAct
                         ? "bg-[#1C1B18] text-[#FAF8F3]"
+                        : isStartDock
+                        ? "bg-[#F5E9AA]/75 text-[#1C1B18] ring-1 ring-inset ring-[#C24E27] hover:bg-[#F5E9AA]"
                         : isMin
                         ? "text-[#1C1B18]/70 bg-[#EFECE3]/70 hover:bg-[#EAE6DC]"
                         : "text-[#1C1B18] hover:bg-[#EAE6DC]"
@@ -2298,6 +2614,12 @@ export default function SergioOS({ initialData }) {
                     <span style={monoStyle} className="text-[11px]">
                       {app.label}
                     </span>
+                    {isStartDock && (
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 bg-[#C24E27] os-cursor-blink shrink-0"
+                      />
+                    )}
                     {isOpen && !isAct && (
                       <span
                         className={`w-1.5 h-1.5 shrink-0 ${
@@ -2369,7 +2691,7 @@ export default function SergioOS({ initialData }) {
             <div className="p-3 space-y-3">
               {/* Archival Identity Card (<h1> + FIG.01 + Direct Quick Reader & CV.pdf CTAs) */}
               <section
-                aria-label="Profile overview"
+                aria-label={ui.aria?.profileOverview || "Profile overview"}
                 className="bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18]"
               >
                 <div className="px-3 py-1.5 bg-[#EFECE3] border-b border-[#1C1B18]/25 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -2493,22 +2815,117 @@ export default function SergioOS({ initialData }) {
                 </div>
               </section>
 
+              {/* Tactile Archival Post-it Note (NOTE.TXT, plain text, directly above 2×3 Grid) */}
+              {showNote && (
+                <aside
+                  aria-label={ui.note.title}
+                  data-os-note="mobile"
+                  className="relative"
+                >
+                  {!noteCollapsed && (
+                    <div aria-hidden="true" className="os-postit-shadow" />
+                  )}
+                  <div
+                    className={`relative text-[#1C1B18] ${
+                      noteCollapsed ? "os-postit-collapsed" : "os-postit"
+                    }`}
+                  >
+                    <div
+                      className={`h-7 px-3 bg-[#E9DA8C] ${
+                        noteCollapsed ? "" : "border-b border-[#1C1B18]/35"
+                      } flex items-center justify-between gap-2`}
+                    >
+                      <span
+                        style={monoStyle}
+                        className="text-[10px] font-medium uppercase tracking-wider text-[#4C4520] truncate"
+                      >
+                        {ui.note.title}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={
+                            noteCollapsed ? ui.note.expandLabel : ui.note.collapseLabel
+                          }
+                          aria-expanded={!noteCollapsed}
+                          onClick={() => {
+                            playClick(700);
+                            setNoteCollapsed((c) => !c);
+                          }}
+                          className="w-4 h-4 bg-[#FAF8F3]/75 border border-[#1C1B18]/45 text-[10px] leading-none flex items-center justify-center cursor-pointer"
+                        >
+                          {noteCollapsed ? "+" : "–"}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={ui.note.dismissLabel || ui.note.hide}
+                          onClick={() => {
+                            playClick(520);
+                            setShowNote(false);
+                          }}
+                          className="w-4 h-4 bg-[#FAF8F3]/75 border border-[#1C1B18]/45 text-[10px] leading-none flex items-center justify-center cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+
+                    {!noteCollapsed && (
+                      <div className="p-3.5 pb-4 space-y-2.5">
+                        <p className="text-[12px] leading-[1.45] text-[#2F2B17]">
+                          {ui.note.mobileIntro}
+                        </p>
+                        <p className="px-2.5 py-2 bg-[#FAF8F3]/80 border border-[#1C1B18]/20 border-l-2 border-l-[#C24E27] text-[12px] leading-snug text-[#1C1B18]">
+                          {ui.note.mobileStartBefore}{" "}
+                          <strong
+                            style={monoStyle}
+                            className="px-1 py-0.5 bg-[#1C1B18] text-[#FAF8F3] text-[10.5px] font-medium"
+                          >
+                            {ui.note.startTargetName}
+                          </strong>{" "}
+                          {ui.note.mobileStartAfter}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </aside>
+              )}
+
               {/* Strictly Symmetric 2×3 Mobile App Grid (6 Core Apps) */}
               <div className="grid grid-cols-2 gap-2.5">
                 {apps.map((app) => {
                   const Icon = app.Icon;
+                  const isStartCard =
+                    app.id === "readme" && highlightReadmeMobile;
                   return (
                     <button
                       key={app.id}
                       type="button"
+                      data-start-highlight={isStartCard ? "true" : undefined}
                       onClick={() => openTargetApp(app.id)}
-                      className="flex flex-col items-start min-h-[90px] p-3.5 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none gap-2 text-left transition-all cursor-pointer"
+                      className={`relative flex flex-col items-start min-h-[90px] p-3.5 bg-[#FAF8F3] border shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none gap-2 text-left transition-all cursor-pointer ${
+                        isStartCard
+                          ? "os-start-beacon border-[#C24E27] border-[1.5px]"
+                          : highlightReadmeMobile
+                          ? "border-[#1C1B18]/50 opacity-45"
+                          : "border-[#1C1B18]"
+                      }`}
                     >
+                      {isStartCard && (
+                        <span
+                          style={monoStyle}
+                          className="os-start-tag absolute top-2 right-2 px-1.5 py-0.5 bg-[#C24E27] text-[#FAF8F3] text-[8.5px] font-semibold uppercase tracking-[0.08em] leading-none"
+                        >
+                          {ui.note.startBadge}
+                        </span>
+                      )}
                       <Icon className="w-9 h-9" />
                       <div>
                         <div
                           style={monoStyle}
-                          className="text-xs font-semibold text-[#1C1B18]"
+                          className={`text-xs font-semibold ${
+                            isStartCard ? "text-[#C24E27]" : "text-[#1C1B18]"
+                          }`}
                         >
                           {app.label}
                         </div>
@@ -2529,9 +2946,23 @@ export default function SergioOS({ initialData }) {
                   style={monoStyle}
                   className="text-[#1C1B18] hover:text-[#C24E27] cursor-pointer truncate"
                 >
-                  {ui.mobile.surfaceLabel}: <strong>{wallpaper.name}</strong>
+                  {ui.mobile.surfaceLabel}: <strong>{wallpaperName}</strong>
                 </button>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {!showNote && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick(780);
+                        setShowNote(true);
+                        setNoteCollapsed(false);
+                      }}
+                      style={monoStyle}
+                      className="px-2 py-0.5 bg-[#F5E9AA] border border-[#1C1B18]/60 text-[10px] font-medium text-[#1C1B18] cursor-pointer"
+                    >
+                      ? {ui.note.reopenLabel}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openTargetApp("control")}
@@ -2556,21 +2987,6 @@ export default function SergioOS({ initialData }) {
                   </button>
                 </div>
               </div>
-
-              {/* Single-line collapsible micro-note */}
-              {showNote && (
-                <div className="px-3 py-2 bg-[#F5E9AA] border border-[#1C1B18]/65 flex items-center justify-between gap-2 text-[11px] text-[#3C371C]">
-                  <span>{ui.mobile.tapHint}</span>
-                  <button
-                    type="button"
-                    aria-label={ui.note.hide}
-                    onClick={() => setShowNote(false)}
-                    className="px-1 border border-[#1C1B18]/35 text-[10px] leading-none cursor-pointer shrink-0"
-                  >
-                    ×
-                  </button>
-                </div>
-              )}
             </div>
           )}
 
@@ -2589,6 +3005,7 @@ export default function SergioOS({ initialData }) {
                     type="button"
                     onClick={() => {
                       playClick(760);
+                      setHasStarted(true);
                       setMobileApp(isAct ? null : app.id);
                     }}
                     aria-pressed={isAct}
@@ -2599,7 +3016,10 @@ export default function SergioOS({ initialData }) {
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span style={monoStyle} className="text-[9px] leading-none">
+                    <span
+                      style={monoStyle}
+                      className="text-[9px] leading-none truncate max-w-full px-0.5"
+                    >
                       {app.short}
                     </span>
                   </button>
@@ -2636,7 +3056,7 @@ export default function SergioOS({ initialData }) {
               >
                 <button
                   type="button"
-                  aria-label="Close Quick Launch"
+                  aria-label={ui.aria?.closeQuickLaunch || "Close Quick Launch"}
                   onClick={() => setQuickLaunchOpen(false)}
                   className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] cursor-pointer"
                 >

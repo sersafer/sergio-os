@@ -171,7 +171,7 @@ export function ReadMeApp({
         style={monoStyle}
         className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D] shrink-0"
       >
-        <span>ReadMe.md · UTF-8 · {locale.lang.toUpperCase()}</span>
+        <span>{ui.apps.readme.label} · UTF-8 · {locale.lang.toUpperCase()}</span>
         <span>{profile.coordinates}</span>
       </div>
     </div>
@@ -355,7 +355,7 @@ export function SystemsFinderApp({
         {/* Left File Column (sm+) */}
         <div
           role="tablist"
-          aria-label="Engineered Systems"
+          aria-label={ui.aria?.engineeredSystems || "Engineered Systems"}
           className="hidden sm:block sm:w-52 border-r border-[#1C1B18]/15 bg-[#F3F0E7] overflow-y-auto shrink-0"
         >
           <div
@@ -454,7 +454,7 @@ export function SystemsFinderApp({
                 {/* 3 Inspector Tabs: 01 Overview | 02 Architecture | 03 Spec */}
                 <div
                   role="tablist"
-                  aria-label={`${project.code} inspector tabs`}
+                  aria-label={`${project.code} ${ui.aria?.inspectorTabsSuffix || "inspector tabs"}`}
                   className="grid grid-cols-3 sm:inline-flex items-center gap-1.5"
                 >
                   {inspectorTabs.map(({ id: tabId, label, Glyph }) => {
