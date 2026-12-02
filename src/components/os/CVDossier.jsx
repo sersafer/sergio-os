@@ -44,22 +44,22 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
       }
     >
       {/* Masthead */}
-      <header className="pb-4 border-b-2 border-[#1C1B18] space-y-1.5">
+      <header className="pb-4 print:pb-3 border-b-2 border-[#1C1B18] space-y-1.5 print:space-y-1">
         <div
           style={serifStyle}
-          className="text-[32px] sm:text-[36px] print:text-[24pt] leading-[1.05] text-[#1C1B18]"
+          className="text-[32px] sm:text-[36px] print:text-[23pt] leading-[1.05] text-[#1C1B18]"
         >
           {profile.name}
         </div>
         <div
           style={monoStyle}
-          className="text-[10.5px] print:text-[9pt] uppercase tracking-[0.12em] text-[#C24E27] font-semibold"
+          className="text-[10.5px] print:text-[8.8pt] uppercase tracking-[0.12em] text-[#C24E27] font-semibold"
         >
           {profile.roleTitle}
         </div>
         <div
           style={monoStyle}
-          className="text-[10.5px] print:text-[8.5pt] text-[#45423B] flex flex-wrap gap-x-2 gap-y-0.5 pt-1"
+          className="text-[10.5px] print:text-[8.4pt] text-[#45423B] flex flex-wrap gap-x-2 gap-y-0.5 pt-1 print:pt-0.5"
         >
           <span>{profile.location}</span>
           <span>·</span>
@@ -101,34 +101,34 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
       </header>
 
       {/* 01 // PROFILE */}
-      <section className="pt-4 pb-3 border-b border-[#1C1B18]/20 space-y-1.5">
+      <section className="pt-4 pb-3 print:pt-3 print:pb-2.5 border-b border-[#1C1B18]/20 space-y-1.5 print:space-y-1">
         <h3
           style={monoStyle}
-          className="text-[10px] print:text-[8.5pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
+          className="text-[10px] print:text-[8.4pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
         >
           {t.sections.profile}
         </h3>
-        <p className="text-[12.5px] print:text-[9.5pt] leading-[1.58] text-[#2C2A26]">
+        <p className="text-[12.5px] print:text-[9.2pt] leading-[1.58] print:leading-[1.46] text-[#2C2A26]">
           {profile.summary}
         </p>
-        <p className="text-[11.5px] print:text-[9pt] italic text-[#57544B]">
+        <p className="text-[11.5px] print:text-[8.8pt] italic text-[#57544B]">
           &ldquo;{profile.philosophy}&rdquo;
         </p>
       </section>
 
       {/* 02 // EXPERIENCE & EDUCATION */}
-      <section className="pt-4 pb-3 border-b border-[#1C1B18]/20 space-y-3">
+      <section className="pt-4 pb-3 print:pt-3 print:pb-2.5 border-b border-[#1C1B18]/20 space-y-3 print:space-y-2.5">
         <h3
           style={monoStyle}
-          className="text-[10px] print:text-[8.5pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
+          className="text-[10px] print:text-[8.4pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
         >
           {t.sections.experience}
         </h3>
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 print:space-y-2.5">
           {journey.map((entry) => (
-            <div key={entry.title} className="cv-entry-block space-y-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="text-[13.5px] print:text-[10.5pt] font-semibold text-[#1C1B18]">
+            <div key={entry.title} className="cv-entry-block space-y-1 print:space-y-0.5">
+              <div className="flex flex-wrap print:flex-nowrap items-baseline justify-between gap-2">
+                <div className="text-[13.5px] print:text-[9.8pt] font-semibold text-[#1C1B18]">
                   {entry.title} —{" "}
                   <span className="font-normal italic text-[#45423B]">
                     {entry.subtitle}
@@ -136,13 +136,13 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
                 </div>
                 <div
                   style={monoStyle}
-                  className="text-[10px] print:text-[8.5pt] text-[#57544B] shrink-0"
+                  className="text-[10px] print:text-[8pt] text-[#57544B] shrink-0 whitespace-nowrap"
                 >
                   {entry.date} · {entry.location}
                 </div>
               </div>
               {entry.highlights?.length > 0 ? (
-                <ul className="space-y-1 text-[11.5px] print:text-[9pt] leading-[1.5] text-[#2C2A26] pl-3">
+                <ul className="space-y-1 print:space-y-0.5 text-[11.5px] print:text-[8.8pt] leading-[1.5] print:leading-[1.42] text-[#2C2A26] pl-3">
                   {entry.highlights.map((bullet, idx) => (
                     <li key={idx} className="list-disc">
                       {bullet}
@@ -150,7 +150,7 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
                   ))}
                 </ul>
               ) : (
-                <p className="text-[11.5px] print:text-[9pt] leading-[1.5] text-[#2C2A26]">
+                <p className="text-[11.5px] print:text-[8.8pt] leading-[1.5] print:leading-[1.42] text-[#2C2A26]">
                   {entry.desc}
                 </p>
               )}
@@ -160,36 +160,36 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
       </section>
 
       {/* 03 // SELECTED ENGINEERING SYSTEMS (SYS-01..SYS-03 only, excludes SYS-04) */}
-      <section className="pt-4 pb-3 border-b border-[#1C1B18]/20 space-y-3">
+      <section className="pt-4 pb-3 print:pt-3 print:pb-2.5 border-b border-[#1C1B18]/20 space-y-3 print:space-y-2">
         <h3
           style={monoStyle}
-          className="text-[10px] print:text-[8.5pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
+          className="text-[10px] print:text-[8.4pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
         >
           {t.sections.systems}
         </h3>
-        <div className="space-y-3">
+        <div className="space-y-3 print:space-y-2">
           {cvProjects.map((project) => (
-            <div key={project.id} className="cv-entry-block space-y-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="text-[13px] print:text-[10pt] font-semibold text-[#1C1B18]">
-                  <span style={monoStyle} className="text-[10px] text-[#C24E27] mr-1.5">
+            <div key={project.id} className="cv-entry-block space-y-1 print:space-y-0.5">
+              <div className="flex flex-wrap print:flex-nowrap items-baseline justify-between gap-2">
+                <div className="text-[13px] print:text-[9.6pt] font-semibold text-[#1C1B18]">
+                  <span style={monoStyle} className="text-[10px] print:text-[8.5pt] text-[#C24E27] mr-1.5">
                     [{project.code}]
                   </span>
                   {project.name}
                 </div>
                 <span
                   style={monoStyle}
-                  className="text-[10px] print:text-[8pt] text-[#57544B]"
+                  className="text-[10px] print:text-[7.8pt] text-[#57544B] shrink-0 whitespace-nowrap"
                 >
                   {project.environment}
                 </span>
               </div>
-              <p className="text-[11.5px] print:text-[9pt] leading-[1.52] text-[#2C2A26]">
+              <p className="text-[11.5px] print:text-[8.7pt] leading-[1.52] print:leading-[1.42] text-[#2C2A26]">
                 {project.description}
               </p>
               <div
                 style={monoStyle}
-                className="text-[10px] print:text-[8pt] text-[#57544B] flex flex-wrap gap-x-2"
+                className="text-[10px] print:text-[7.8pt] text-[#57544B] flex flex-wrap gap-x-2"
               >
                 <span>{project.tags.join(" · ")}</span>
                 {project.demo ? (
@@ -217,28 +217,28 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
       </section>
 
       {/* 04 // TECHNICAL DOMAINS (includes SKILL_DOMAINS[].summary) */}
-      <section className="pt-4 pb-3 border-b border-[#1C1B18]/20 space-y-2.5">
+      <section className="pt-4 pb-3 print:pt-3 print:pb-2.5 border-b border-[#1C1B18]/20 space-y-2.5 print:space-y-1.5">
         <h3
           style={monoStyle}
-          className="text-[10px] print:text-[8.5pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
+          className="text-[10px] print:text-[8.4pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
         >
           {t.sections.domains}
         </h3>
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 print:space-y-1.5">
           {skillDomains.map((d) => (
             <div key={d.code} className="cv-entry-block space-y-0.5">
-              <div className="text-[12px] print:text-[9.5pt] font-semibold text-[#1C1B18]">
-                <span style={monoStyle} className="text-[10px] text-[#C24E27] mr-1.5">
+              <div className="text-[12px] print:text-[9.2pt] font-semibold text-[#1C1B18]">
+                <span style={monoStyle} className="text-[10px] print:text-[8.2pt] text-[#C24E27] mr-1.5">
                   {d.code}
                 </span>
                 {d.title}
               </div>
-              <p className="text-[11.5px] print:text-[8.8pt] leading-[1.48] text-[#3B3933]">
+              <p className="text-[11.5px] print:text-[8.5pt] leading-[1.48] print:leading-[1.38] text-[#3B3933]">
                 {d.summary}
               </p>
               <div
                 style={monoStyle}
-                className="text-[10px] print:text-[8pt] text-[#57544B]"
+                className="text-[10px] print:text-[7.8pt] text-[#57544B]"
               >
                 {d.items.join(" · ")}
               </div>
@@ -248,14 +248,14 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
       </section>
 
       {/* 05 // LANGUAGES, CERTIFICATION & TOOLCHAIN */}
-      <section className="pt-4 cv-entry-block space-y-2">
+      <section className="pt-4 print:pt-3 cv-entry-block space-y-2 print:space-y-1">
         <h3
           style={monoStyle}
-          className="text-[10px] print:text-[8.5pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
+          className="text-[10px] print:text-[8.4pt] uppercase tracking-[0.14em] text-[#C24E27] font-semibold"
         >
           {t.sections.credentials}
         </h3>
-        <div className="text-[11.5px] print:text-[9pt] text-[#1C1B18] space-y-1">
+        <div className="text-[11.5px] print:text-[8.8pt] text-[#1C1B18] space-y-1 print:space-y-0.5">
           <div>
             {languages.map((l, idx) => (
               <span key={l.name}>
@@ -272,7 +272,7 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
           ))}
           <div
             style={monoStyle}
-            className="pt-1 text-[10px] print:text-[8pt] text-[#45423B] leading-relaxed"
+            className="pt-1 print:pt-0.5 text-[10px] print:text-[7.8pt] text-[#45423B] leading-relaxed"
           >
             {engineeringStack.join(" · ")}
           </div>

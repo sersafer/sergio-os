@@ -81,7 +81,12 @@ export const metadata = {
     title: `${PROFILE.shortName} | ${PROFILE.roleTitle}`,
     description:
       "Network Operations, System Engineering, and self-hosted deterministic AI architectures. Open to junior roles.",
-    images: ["/og-image.png"],
+    images: [
+      {
+        url: "/og-image.png",
+        alt: "SergioOS — Archival desktop portfolio of Sergio Sánchez Fernández (Network Operations & Deterministic AI Systems)",
+      },
+    ],
   },
 };
 
