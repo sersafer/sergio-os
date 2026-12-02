@@ -281,7 +281,6 @@ export default function SergioOS({ initialData }) {
   const [windows, setWindows] = useState(() => defaultLayout.windows);
   const [notePos, setNotePos] = useState(() => defaultLayout.notePos);
   const [focusedId, setFocusedId] = useState("readme");
-  const [topZ, setTopZ] = useState(30);
   const [selectedIcon, setSelectedIcon] = useState("readme");
   const [selectedProjectId, setSelectedProjectId] = useState(
     () => (initialData || getPortfolioData("en")).projects[0].id
@@ -407,9 +406,9 @@ export default function SergioOS({ initialData }) {
   const focusWindow = useCallback(
     (id, silent = false) => {
       if (!silent) playClick(760);
-      setTopZ((prevZ) => {
-        const nextZ = prevZ + 1;
-        setWindows((prev) => ({
+      setWindows((prev) => {
+        const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
+        return {
           ...prev,
           [id]: {
             ...prev[id],
@@ -417,8 +416,7 @@ export default function SergioOS({ initialData }) {
             minimized: false,
             z: nextZ,
           },
-        }));
-        return nextZ;
+        };
       });
       setFocusedId(id);
       setSelectedIcon(id);
@@ -468,14 +466,12 @@ export default function SergioOS({ initialData }) {
       if (win.open && !win.minimized && focusedId === id) {
         // Minimize active window to dock
         playClick(540);
-        setWindows((prev) => {
-          const next = {
-            ...prev,
-            [id]: { ...prev[id], minimized: true, maximized: false },
-          };
-          setFocusedId(findNextVisibleFocus(next, id));
-          return next;
-        });
+        const nextWindows = {
+          ...windows,
+          [id]: { ...win, minimized: true, maximized: false },
+        };
+        setWindows(nextWindows);
+        setFocusedId(findNextVisibleFocus(nextWindows, id));
       } else {
         focusWindow(id);
       }
@@ -486,74 +482,69 @@ export default function SergioOS({ initialData }) {
   const closeWindow = useCallback(
     (id) => {
       playClick(520);
-      setWindows((prev) => {
-        const next = {
-          ...prev,
-          [id]: {
-            ...prev[id],
-            open: false,
-            minimized: false,
-            maximized: false,
-            shaded: false,
-          },
-        };
-        setFocusedId((curr) =>
-          curr === id ? findNextVisibleFocus(next, id) : curr
-        );
-        return next;
-      });
+      const nextWindows = {
+        ...windows,
+        [id]: {
+          ...windows[id],
+          open: false,
+          minimized: false,
+          maximized: false,
+          shaded: false,
+        },
+      };
+      setWindows(nextWindows);
+      setFocusedId((curr) =>
+        curr === id ? findNextVisibleFocus(nextWindows, id) : curr
+      );
     },
-    [playClick, findNextVisibleFocus]
+    [windows, playClick, findNextVisibleFocus]
   );
 
   const toggleShade = useCallback(
     (id) => {
       playClick(720);
-      let nextShaded = false;
-      setTopZ((prevZ) => {
-        const nextZ = prevZ + 1;
-        setWindows((prev) => {
-          nextShaded = !prev[id].shaded;
-          return {
-            ...prev,
-            [id]: {
-              ...prev[id],
-              open: true,
-              minimized: false,
-              maximized: false,
-              shaded: nextShaded,
-              z: nextZ,
-            },
-          };
-        });
-        return nextZ;
+      const nextShaded = !windows[id].shaded;
+      setWindows((prev) => {
+        const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
+        return {
+          ...prev,
+          [id]: {
+            ...prev[id],
+            open: true,
+            minimized: false,
+            maximized: false,
+            shaded: nextShaded,
+            z: nextZ,
+          },
+        };
       });
       setFocusedId(id);
       return nextShaded;
     },
-    [playClick]
+    [windows, playClick]
   );
 
   const toggleMaximize = useCallback(
     (id) => {
       playClick(840);
-      setTopZ((prevZ) => {
-        const nextZ = prevZ + 1;
-        setWindows((prev) => ({
+      const nextMaximized = !windows[id].maximized;
+      setWindows((prev) => {
+        const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
+        return {
           ...prev,
           [id]: {
             ...prev[id],
-            maximized: !prev[id].maximized,
+            open: true,
+            maximized: nextMaximized,
             shaded: false,
             minimized: false,
             z: nextZ,
           },
-        }));
-        return nextZ;
+        };
       });
       setFocusedId(id);
     },
-    [playClick]
+    [windows, playClick]
   );
 
   const tileWindows = useCallback(() => {
@@ -766,7 +757,6 @@ export default function SergioOS({ initialData }) {
           };
           setFocusedId(route.app);
           setSelectedIcon(route.app);
-          setTopZ(36);
         }
       }
 
@@ -782,7 +772,20 @@ export default function SergioOS({ initialData }) {
       if (window.innerWidth < 768) {
         setMobileApp(nextRoute.app);
       } else {
-        focusWindow(nextRoute.app, true);
+        setWindows((prev) => {
+          const nextZ = Math.max(30, ...Object.values(prev).map((w) => w.z)) + 1;
+          return {
+            ...prev,
+            [nextRoute.app]: {
+              ...prev[nextRoute.app],
+              open: true,
+              minimized: false,
+              z: nextZ,
+            },
+          };
+        });
+        setFocusedId(nextRoute.app);
+        setSelectedIcon(nextRoute.app);
       }
     };
 
@@ -791,7 +794,7 @@ export default function SergioOS({ initialData }) {
       cancelled = true;
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, [focusWindow]);
+  }, []);
 
   // Persist workspace preferences & layout to localStorage
   useEffect(() => {
@@ -864,14 +867,12 @@ export default function SergioOS({ initialData }) {
         e.preventDefault();
         playClick(800);
         setOpenMenu(null);
-        setQuickLaunchOpen((prev) => {
-          const next = !prev;
-          if (next) {
-            setQuickQuery("");
-            setQuickSelectedIdx(0);
-          }
-          return next;
-        });
+        const nextOpen = !quickLaunchOpen;
+        setQuickLaunchOpen(nextOpen);
+        if (nextOpen) {
+          setQuickQuery("");
+          setQuickSelectedIdx(0);
+        }
         return;
       }
 
@@ -1673,7 +1674,10 @@ export default function SergioOS({ initialData }) {
               {/* Classic System 7 Titlebar */}
               <div
                 onPointerDown={(e) => startDragWindow(app.id, e)}
-                onDoubleClick={() => toggleShade(app.id)}
+                onDoubleClick={(e) => {
+                  if (e.target.closest("button")) return;
+                  toggleShade(app.id);
+                }}
                 className={`h-8 px-2.5 ${
                   win.shaded ? "" : "border-b border-[#1C1B18]"
                 } flex items-center justify-between gap-2 shrink-0 select-none ${
@@ -1696,6 +1700,7 @@ export default function SergioOS({ initialData }) {
                 <button
                   type="button"
                   aria-label={`${ui.window.close} ${app.title}`}
+                  onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => closeWindow(app.id)}
                   className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] hover:border-[#C24E27] transition-colors cursor-pointer shrink-0"
                 >
@@ -1722,6 +1727,7 @@ export default function SergioOS({ initialData }) {
                         : `${ui.window.shade} ${app.title}`
                     }
                     title={win.shaded ? ui.window.unshade : ui.window.shade}
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => toggleShade(app.id)}
                     className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
                   >
@@ -1734,6 +1740,7 @@ export default function SergioOS({ initialData }) {
                         ? `${ui.window.restore} ${app.title}`
                         : `${ui.window.maximize} ${app.title}`
                     }
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => toggleMaximize(app.id)}
                     className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
                   >
