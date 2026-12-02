@@ -617,6 +617,7 @@ const BASE_COMMANDS = [
   "cat thesis.md",
   "netops",
   "netops --cli",
+  "netwalk",
   "spec sdd",
   "spec sdd --verify",
   "cv",
@@ -646,6 +647,7 @@ const BASE_COMMANDS = [
   "open contact",
   "open terminal",
   "open cv",
+  "open netwalk",
   "open netops",
   "open thesis",
   "open about",
@@ -655,17 +657,20 @@ const BASE_COMMANDS = [
   "focus experience",
   "focus contact",
   "focus cv",
+  "focus netwalk",
   "shade readme",
   "shade systems",
   "shade terminal",
   "shade experience",
   "shade contact",
   "shade cv",
+  "shade netwalk",
   "close readme",
   "close systems",
   "close experience",
   "close contact",
   "close cv",
+  "close netwalk",
   "close netops",
   "close thesis",
   "tile",
@@ -714,6 +719,8 @@ function resolveAppAlias(token) {
   if (t === "experience" || t === "ledger" || t === "journey") return "experience";
   if (t === "contact" || t === "mail") return "contact";
   if (t === "cv" || t === "resume" || t === "cv.pdf") return "cv";
+  if (t === "netwalk" || t === "netwalk.da" || t === "stp" || t === "game")
+    return "netwalk";
   if (t === "netops" || t === "netops.mon") return "netops";
   if (t === "thesis" || t === "thesis.spec" || t === "sdd") return "thesis";
   if (t === "about" || t === "ver") return "about";
@@ -803,6 +810,7 @@ export function TerminalApp({
         "  ls systems                   — List SYS-01..04 engineered systems",
         "  cat systems/01..04           — RFC header + ASCII topology diagram",
         "  netops [--cli]               — Launch NetOps.mon (or CLI topology table)",
+        "  netwalk                      — Launch NetWalk.da retro spanning-tree puzzle",
         "  spec sdd [--verify]          — Launch Thesis.spec (or run 4/4 gate check)",
         "  cat thesis.md [--diff]       — B.S. Thesis on Spec-Driven Development",
         "  cv [--print|--download]      — Open CV.pdf, print A4, or download PDF",
@@ -810,7 +818,7 @@ export function TerminalApp({
         "  skills                       — Technical domains & verified toolchain",
         "Window, Mode & OS Control:",
         "  open systems 01..04 [overview|arch|spec] — Jump to system & tab",
-        "  open <app|cv|netops|thesis|about|control>",
+        "  open <app|cv|netwalk|netops|thesis|about|control>",
         "  reader | desktop             — Toggle Quick Reader Mode (#reader)",
         "  about | control              — Open About SergioOS or Control Panel",
         "  ls windows | tile | reset    — Inspect or arrange desktop windows",
@@ -916,6 +924,17 @@ export function TerminalApp({
           "  Note: simulated local topology · click any layer to inspect.",
         ];
       }
+    } else if (
+      cmd === "netwalk" ||
+      cmd === "stp" ||
+      cmd === "play" ||
+      cmd === "play netwalk"
+    ) {
+      onOpenApp("netwalk");
+      lines = [
+        "→ Launched NetWalk.da (Spanning Tree Routing Puzzle)",
+        "  Goal: rotate tiles to link all terminals to the center core without loops.",
+      ];
     } else if (cmd === "spec" || head === "spec") {
       if (arg.includes("--verify")) {
         lines = [

@@ -24,6 +24,7 @@ import {
   ExperienceLedgerIcon,
   MailStampIcon,
   NetOpsMonIcon,
+  NetWalkIcon,
   ReadMeIcon,
   ResumeSheetIcon,
   SystemEmblem,
@@ -44,6 +45,7 @@ import {
   NetOpsMonApp,
   ThesisSpecApp,
 } from "@/components/os/DeskAccessories";
+import { NetWalkGameApp } from "@/components/os/NetWalkGame";
 import {
   CVDocumentApp,
   PrintableCVDossier,
@@ -83,7 +85,7 @@ function getNoteArrowGap(vw = 1280) {
 
 let sharedAudioCtx = null;
 
-// Strictly 6 fixed apps on Desktop, Dock, and Mobile 2x3 Grid
+// Core 6 portfolio apps (Mobile 2x3 Grid & In-App Switcher)
 const APP_META = [
   { id: "readme", Icon: ReadMeIcon, da: false },
   { id: "systems", Icon: SystemsFolderIcon, da: false },
@@ -93,7 +95,13 @@ const APP_META = [
   { id: "cv", Icon: ResumeSheetIcon, da: false },
 ];
 
-// Desk Accessories & System Utilities (NO icons on desktop or Dock)
+// Standalone retro minigame shortcut (Desktop Icon + Apps Menubar + Mobile Utility Bar)
+const NETWALK_META = { id: "netwalk", Icon: NetWalkIcon, da: true, menuGroup: "primary" };
+
+// Desktop icon & primary Apps menu items (Core 6 + NetWalk.da)
+const DESKTOP_APP_META = [...APP_META, NETWALK_META];
+
+// Desk Accessories & System Utilities (NO desktop icons)
 const DESK_ACCESSORIES_META = [
   { id: "netops", Icon: NetOpsMonIcon, da: true, menuGroup: "apps" },
   { id: "thesis", Icon: ThesisSpecIcon, da: false, menuGroup: "apps" },
@@ -101,7 +109,7 @@ const DESK_ACCESSORIES_META = [
   { id: "control", Icon: ControlPanelIcon, da: true, menuGroup: "system" },
 ];
 
-const ALL_WINDOW_META = [...APP_META, ...DESK_ACCESSORIES_META];
+const ALL_WINDOW_META = [...DESKTOP_APP_META, ...DESK_ACCESSORIES_META];
 
 const WALLPAPERS = [
   {
@@ -196,6 +204,8 @@ function getInitialLayout(vw = 1280, vh = 720) {
   const thesisH = Math.min(525, Math.max(400, safeBottom - 64));
   const contactW = Math.min(505, Math.max(MIN_WIN_W, safeRight - 40));
   const contactH = Math.min(460, Math.max(380, safeBottom - 70));
+  const netwalkW = 408;
+  const netwalkH = Math.min(556, Math.max(430, safeBottom - 26));
 
   return {
     windows: {
@@ -264,6 +274,17 @@ function getInitialLayout(vw = 1280, vh = 720) {
         w: cvW,
         h: cvH,
         z: 11,
+      },
+      netwalk: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.max(28, Math.min(safeRight - netwalkW - 12, Math.round((safeRight - netwalkW) / 2))),
+        y: Math.max(18, Math.round((safeBottom - netwalkH) / 2)),
+        w: netwalkW,
+        h: netwalkH,
+        z: 14,
       },
       netops: {
         open: false,
@@ -366,6 +387,8 @@ function parseHashRoute(hash, projects) {
   if (first === "experience" || first === "ledger") return { app: "experience" };
   if (first === "contact" || first === "mail") return { app: "contact" };
   if (first === "cv" || first === "resume") return { app: "cv" };
+  if (first === "netwalk" || first === "stp" || first === "game")
+    return { app: "netwalk" };
   if (first === "netops") return { app: "netops" };
   if (first === "thesis" || first === "sdd") return { app: "thesis" };
   if (first === "about") return { app: "about" };
@@ -469,6 +492,18 @@ export default function SergioOS({ initialData }) {
     [ui]
   );
 
+  const desktopApps = useMemo(
+    () =>
+      DESKTOP_APP_META.map((meta) => ({
+        ...meta,
+        label: ui.apps[meta.id].label,
+        short: ui.apps[meta.id].short,
+        title: ui.apps[meta.id].title,
+        subtitle: ui.apps[meta.id].subtitle,
+      })),
+    [ui]
+  );
+
   const deskAccessories = useMemo(
     () =>
       DESK_ACCESSORIES_META.map((meta) => ({
@@ -482,8 +517,13 @@ export default function SergioOS({ initialData }) {
   );
 
   const allWindows = useMemo(
-    () => [...apps, ...deskAccessories],
-    [apps, deskAccessories]
+    () => [...desktopApps, ...deskAccessories],
+    [desktopApps, deskAccessories]
+  );
+
+  const openTaskbarWindows = useMemo(
+    () => allWindows.filter((a) => windows[a.id]?.open),
+    [allWindows, windows]
   );
 
   // Audio feedback helper
@@ -612,7 +652,7 @@ export default function SergioOS({ initialData }) {
       });
       setFocusedId(id);
       setHasStarted(true);
-      if (APP_META.some((a) => a.id === id)) {
+      if (DESKTOP_APP_META.some((a) => a.id === id)) {
         setSelectedIcon(id);
       }
     },
@@ -984,7 +1024,7 @@ export default function SergioOS({ initialData }) {
             if (topId) {
               setFocusedId(topId);
               setHasStarted(true);
-              if (APP_META.some((a) => a.id === topId)) {
+              if (DESKTOP_APP_META.some((a) => a.id === topId)) {
                 setSelectedIcon(topId);
               }
             }
@@ -1029,7 +1069,7 @@ export default function SergioOS({ initialData }) {
               z: 35,
             };
             setFocusedId(route.app);
-            if (APP_META.some((a) => a.id === route.app)) {
+            if (DESKTOP_APP_META.some((a) => a.id === route.app)) {
               setSelectedIcon(route.app);
             }
           }
@@ -1071,7 +1111,7 @@ export default function SergioOS({ initialData }) {
           };
         });
         setFocusedId(nextRoute.app);
-        if (APP_META.some((a) => a.id === nextRoute.app)) {
+        if (DESKTOP_APP_META.some((a) => a.id === nextRoute.app)) {
           setSelectedIcon(nextRoute.app);
         }
       }
@@ -1246,12 +1286,16 @@ export default function SergioOS({ initialData }) {
   const quickLaunchItems = useMemo(() => {
     const g = ui.quickLaunch.groups;
     const list = [
-      ...apps.map((app) => ({
+      ...desktopApps.map((app) => ({
         id: `app-${app.id}`,
         group: g.apps,
         label: app.label,
         meta: app.subtitle,
-        keywords: `${app.id} ${app.label} ${app.title}`,
+        keywords: `${app.id} ${app.label} ${app.title}${
+          app.id === "netwalk"
+            ? " game minigame retro puzzle routing spanning tree stp juego"
+            : ""
+        }`,
         action: "app",
         value: app.id,
       })),
@@ -1352,7 +1396,7 @@ export default function SergioOS({ initialData }) {
         item.meta.toLowerCase().includes(q) ||
         item.keywords.toLowerCase().includes(q)
     );
-  }, [ui, apps, deskAccessories, projects, readerMode, lang, profile.email, quickQuery]);
+  }, [ui, desktopApps, deskAccessories, projects, readerMode, lang, profile.email, quickQuery]);
 
   const executeQuickLaunchItem = (item) => {
     if (!item) return;
@@ -1589,6 +1633,9 @@ export default function SergioOS({ initialData }) {
     }
     if (id === "cv") {
       return <CVDocumentApp data={localeData} onPrint={handlePrintCv} />;
+    }
+    if (id === "netwalk") {
+      return <NetWalkGameApp data={localeData} onPlayTone={playClick} />;
     }
     if (id === "netops") {
       return (
@@ -1939,7 +1986,7 @@ export default function SergioOS({ initialData }) {
                     role="menu"
                     className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
                   >
-                    {apps.map((a) => (
+                    {desktopApps.map((a) => (
                       <button
                         key={a.id}
                         type="button"
@@ -2369,12 +2416,12 @@ export default function SergioOS({ initialData }) {
             </aside>
           )}
 
-          {/* Right-Edge Column of Strictly 6 Fixed Hand-Crafted Desktop Icons */}
+          {/* Right-Edge Column of Hand-Crafted Desktop Icons (Core 6 + NetWalk.da) */}
           <div
             data-os-desktop-icons="true"
-            className="absolute right-5 top-5 flex flex-col gap-3"
+            className="absolute right-5 top-5 flex flex-col gap-2.5"
           >
-            {apps.map((app) => {
+            {desktopApps.map((app) => {
               const Icon = app.Icon;
               const isSel = selectedIcon === app.id;
               const isStartHighlight =
@@ -2577,63 +2624,52 @@ export default function SergioOS({ initialData }) {
             );
           })}
 
-          {/* Crisp Archival Platinum Taskbar Dock (Strictly 6 Fixed Apps) */}
-          <nav
-            aria-label={ui.window.dockAria}
-            className={`absolute bottom-4 left-1/2 -translate-x-1/2 ${
-              highlightReadmeDesktop ? "z-10" : "z-40"
-            }`}
-          >
-            <div className="flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
-              {apps.map((app) => {
-                const Icon = app.Icon;
-                const win = windows[app.id];
-                const isOpen = win?.open;
-                const isMin = win?.minimized;
-                const isAct = focusedId === app.id && isOpen && !isMin;
-                const isStartDock =
-                  app.id === "readme" && highlightReadmeDesktop;
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => handleDockClick(app.id)}
-                    title={app.title}
-                    aria-pressed={isAct}
-                    className={`relative px-2 py-1.5 flex items-center gap-1.5 text-xs transition-colors cursor-pointer ${
-                      isAct
-                        ? "bg-[#1C1B18] text-[#FAF8F3]"
-                        : isStartDock
-                        ? "bg-[#F5E9AA]/75 text-[#1C1B18] ring-1 ring-inset ring-[#C24E27] hover:bg-[#F5E9AA]"
-                        : isMin
-                        ? "text-[#1C1B18]/70 bg-[#EFECE3]/70 hover:bg-[#EAE6DC]"
-                        : "text-[#1C1B18] hover:bg-[#EAE6DC]"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" />
-                    <span style={monoStyle} className="text-[11px]">
-                      {app.label}
-                    </span>
-                    {isStartDock && (
-                      <span
-                        aria-hidden="true"
-                        className="w-1.5 h-1.5 bg-[#C24E27] os-cursor-blink shrink-0"
-                      />
-                    )}
-                    {isOpen && !isAct && (
-                      <span
-                        className={`w-1.5 h-1.5 shrink-0 ${
-                          isMin
-                            ? "border border-[#C24E27] bg-transparent"
-                            : "bg-[#C24E27]"
-                        }`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+          {/* Dynamic Archival Platinum Taskbar (Visible ONLY for Open / Minimized Windows) */}
+          {openTaskbarWindows.length > 0 && (
+            <nav
+              aria-label={ui.window.dockAria}
+              className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-2rem)]"
+            >
+              <div className="flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] overflow-x-auto">
+                {openTaskbarWindows.map((app) => {
+                  const Icon = app.Icon;
+                  const win = windows[app.id];
+                  const isMin = win?.minimized;
+                  const isAct = focusedId === app.id && !isMin;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => handleDockClick(app.id)}
+                      title={app.title}
+                      aria-pressed={isAct}
+                      className={`relative px-2 py-1.5 flex items-center gap-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                        isAct
+                          ? "bg-[#1C1B18] text-[#FAF8F3]"
+                          : isMin
+                          ? "text-[#1C1B18]/70 bg-[#EFECE3]/80 hover:bg-[#EAE6DC]"
+                          : "text-[#1C1B18] hover:bg-[#EAE6DC]"
+                      }`}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span style={monoStyle} className="text-[11px]">
+                        {app.label}
+                      </span>
+                      {!isAct && (
+                        <span
+                          className={`w-1.5 h-1.5 shrink-0 ${
+                            isMin
+                              ? "border border-[#C24E27] bg-transparent"
+                              : "bg-[#C24E27]"
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
         </main>
 
         {/* COHESIVE MOBILE ARCHIVAL OS (<md, 390×844, hidden while Quick Reader is active) */}
@@ -2641,7 +2677,11 @@ export default function SergioOS({ initialData }) {
           hidden={readerMode}
           aria-hidden={readerMode}
           className={
-            readerMode ? "hidden" : "md:hidden min-h-[calc(100dvh-1.75rem)] pb-16"
+            readerMode
+              ? "hidden"
+              : `md:hidden min-h-[calc(100dvh-1.75rem)] ${
+                  mobileApp ? "pb-16" : "pb-6"
+                }`
           }
         >
           {mobileApp ? (
@@ -2938,8 +2978,8 @@ export default function SergioOS({ initialData }) {
                 })}
               </div>
 
-              {/* Compact System Utility Bar (Surface, Desk Accessories / Prefs, Quick Launch) */}
-              <div className="h-10 px-3 bg-[#EFECE3] border border-[#1C1B18] flex items-center justify-between gap-2 text-[11px]">
+              {/* Compact System Utility Bar (Surface, NetWalk.da, Prefs, Quick Launch) */}
+              <div className="min-h-10 px-3 py-1.5 bg-[#EFECE3] border border-[#1C1B18] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <button
                   type="button"
                   onClick={cycleWallpaper}
@@ -2963,6 +3003,15 @@ export default function SergioOS({ initialData }) {
                       ? {ui.note.reopenLabel}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => openTargetApp("netwalk")}
+                    style={monoStyle}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF8F3] border border-[#C24E27]/70 text-[10px] font-medium text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    <NetWalkIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{ui.apps.netwalk.short}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => openTargetApp("control")}
@@ -2990,43 +3039,45 @@ export default function SergioOS({ initialData }) {
             </div>
           )}
 
-          {/* Fixed Bottom Mobile Dock (Strictly 6 Fixed Apps for 1-tap switching) */}
-          <nav
-            aria-label={ui.window.dockAria}
-            className="fixed bottom-0 inset-x-0 z-40 bg-[#EFECE3] border-t border-[#1C1B18] pb-[env(safe-area-inset-bottom)]"
-          >
-            <div className="grid grid-cols-6 h-12">
-              {apps.map((app) => {
-                const Icon = app.Icon;
-                const isAct = mobileApp === app.id;
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => {
-                      playClick(760);
-                      setHasStarted(true);
-                      setMobileApp(isAct ? null : app.id);
-                    }}
-                    aria-pressed={isAct}
-                    className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border-r last:border-r-0 border-[#1C1B18]/15 ${
-                      isAct
-                        ? "bg-[#1C1B18] text-[#FAF8F3]"
-                        : "text-[#1C1B18] active:bg-[#E2DDD0]"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span
-                      style={monoStyle}
-                      className="text-[9px] leading-none truncate max-w-full px-0.5"
+          {/* Contextual Bottom Mobile App Switcher (Visible ONLY while inside an app) */}
+          {mobileApp && (
+            <nav
+              aria-label={ui.window.dockAria}
+              className="fixed bottom-0 inset-x-0 z-40 bg-[#EFECE3] border-t border-[#1C1B18] pb-[env(safe-area-inset-bottom)]"
+            >
+              <div className="grid grid-cols-6 h-12">
+                {apps.map((app) => {
+                  const Icon = app.Icon;
+                  const isAct = mobileApp === app.id;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => {
+                        playClick(760);
+                        setHasStarted(true);
+                        setMobileApp(isAct ? null : app.id);
+                      }}
+                      aria-pressed={isAct}
+                      className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border-r last:border-r-0 border-[#1C1B18]/15 ${
+                        isAct
+                          ? "bg-[#1C1B18] text-[#FAF8F3]"
+                          : "text-[#1C1B18] active:bg-[#E2DDD0]"
+                      }`}
                     >
-                      {app.short}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span
+                        style={monoStyle}
+                        className="text-[9px] leading-none truncate max-w-full px-0.5"
+                      >
+                        {app.short}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
         </div>
 
         {/* QUICK LAUNCH COMMAND PALETTE (Cmd/Ctrl + K) */}

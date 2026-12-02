@@ -185,3 +185,35 @@ export function ControlPanelIcon({ className = "w-11 h-11" }) {
     </svg>
   );
 }
+
+export function NetWalkIcon({ className = "w-11 h-11" }) {
+  return (
+    <svg viewBox="0 0 44 44" fill="none" className={className} aria-hidden="true">
+      {/* Hard offset archival shadow */}
+      <rect x="8" y="8" width="32" height="32" fill="#1C1B18" fillOpacity="0.16" />
+      {/* Patch-panel / routing matrix frame */}
+      <rect x="6" y="6" width="32" height="32" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.5" />
+      {/* Subtle 3x3 drafting grid */}
+      <line x1="16.6" y1="6.8" x2="16.6" y2="37.2" stroke="#1C1B18" strokeWidth="0.8" strokeOpacity="0.18" />
+      <line x1="27.3" y1="6.8" x2="27.3" y2="37.2" stroke="#1C1B18" strokeWidth="0.8" strokeOpacity="0.18" />
+      <line x1="6.8" y1="16.6" x2="37.2" y2="16.6" stroke="#1C1B18" strokeWidth="0.8" strokeOpacity="0.18" />
+      <line x1="6.8" y1="27.3" x2="37.2" y2="27.3" stroke="#1C1B18" strokeWidth="0.8" strokeOpacity="0.18" />
+      {/* Unlinked trace (bottom-right branch) */}
+      <path d="M22 25V32H31" stroke="#1C1B18" strokeWidth="2.2" strokeOpacity="0.45" strokeLinejoin="miter" />
+      {/* Active powered spanning-tree traces (Terracotta Signal) */}
+      <path d="M12 12H22V22H32V12" stroke="#C24E27" strokeWidth="2.4" strokeLinejoin="miter" />
+      <path d="M22 22H12V32" stroke="#C24E27" strokeWidth="2.4" strokeLinejoin="miter" />
+      {/* Leaf terminal endpoints */}
+      <rect x="9.5" y="9.5" width="5" height="5" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.3" />
+      <rect x="11" y="11" width="2" height="2" fill="#C24E27" />
+      <rect x="29.5" y="9.5" width="5" height="5" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.3" />
+      <rect x="31" y="11" width="2" height="2" fill="#C24E27" />
+      <rect x="9.5" y="29.5" width="5" height="5" fill="#FAF8F3" stroke="#1C1B18" strokeWidth="1.3" />
+      <rect x="11" y="31" width="2" height="2" fill="#C24E27" />
+      <rect x="29.5" y="29.5" width="5" height="5" fill="#EFECE3" stroke="#1C1B18" strokeWidth="1.2" />
+      {/* Central CORE router node */}
+      <rect x="18.5" y="18.5" width="7" height="7" fill="#1C1B18" />
+      <rect x="20.7" y="20.7" width="2.6" height="2.6" fill="#C24E27" />
+    </svg>
+  );
+}
