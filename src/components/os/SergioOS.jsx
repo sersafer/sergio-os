@@ -160,8 +160,8 @@ export default function SergioOS() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [openMenu]);
 
-  const playClick = (freq = 780) => {
-    if (!sfx) return;
+  const playClick = (freq = 780, force = false) => {
+    if (!sfx && !force) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -271,7 +271,9 @@ export default function SergioOS() {
 
   const cycleWallpaper = () => {
     playClick(860);
-    setWallpaperIdx((i) => (i + 1) % WALLPAPERS.length);
+    const nextIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
+    setWallpaperIdx(nextIdx);
+    return WALLPAPERS[nextIdx].name;
   };
 
   const handleCopyEmail = async () => {
@@ -281,7 +283,10 @@ export default function SergioOS() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.location.assign(`mailto:${PROFILE.email}`);
+      const mailSubject = `Junior Engineering Opportunity — ${PROFILE.shortName}`;
+      window.location.assign(
+        `mailto:${PROFILE.email}?subject=${encodeURIComponent(mailSubject)}`
+      );
     }
   };
 
@@ -344,7 +349,6 @@ export default function SergioOS() {
             }
           }}
           onCycleWallpaper={cycleWallpaper}
-          wallpaperName={wallpaper.name}
         />
       );
     }
@@ -530,7 +534,7 @@ export default function SergioOS() {
             onClick={() => {
               const next = !sfx;
               setSfx(next);
-              if (next) playClick(880);
+              if (next) playClick(880, true);
             }}
             aria-label={sfx ? "Mute OS click sound" : "Enable OS click sound"}
             className="p-0.5 hover:bg-[#1C1B18]/10 cursor-pointer"

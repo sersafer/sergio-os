@@ -1,6 +1,5 @@
 import { IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import MotionProvider from "@/components/providers/MotionProvider";
 import { PROFILE, SITE_URL, SKILLS } from "@/data/portfolio";
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -109,7 +108,7 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   );

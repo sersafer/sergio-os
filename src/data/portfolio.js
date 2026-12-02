@@ -3,61 +3,15 @@ export const SITE_URL = "https://sersafer.vercel.app";
 export const PROFILE = {
   name: "Sergio Sanchez Fernandez",
   shortName: "Sergio Sanchez",
-  firstName: "Sergio",
-  lastName: "Sanchez",
   roleTitle: "Network Operations & AI Systems Engineer",
   location: "Madrid, Spain",
   coordinates: "40.4168° N, 3.7038° W",
   email: "sergio.snchez.fdez@gmail.com",
   linkedin: "https://www.linkedin.com/in/sergiosafer",
   statusBadge: "Open to Junior Roles",
-  eyebrow: "Telecommunications · Network Operations · AI Systems",
-  heroHeadline: "Engineering reliable networks and deterministic AI systems.",
-  heroDescription:
-    "Telecommunications Engineering student at URJC and Network Operations Engineer at Correos Telecom. Bridging production Cisco infrastructure, Linux automation, and Spec-Driven Development with self-hosted AI agents.",
-  contactHeadline: "Available for Junior Engineering Roles.",
   contactDescription:
     "Looking to join an engineering team where I can combine network operations discipline, Linux automation, and applied AI systems from day one.",
-  copyrightYear: 2026,
 };
-
-export const NAV_LINKS = [
-  { href: "#about", id: "about", code: "01", label: "About" },
-  { href: "#skills", id: "skills", code: "02", label: "Capabilities" },
-  { href: "#experience", id: "experience", code: "03", label: "Experience" },
-  { href: "#projects", id: "projects", code: "04", label: "Systems" },
-  { href: "#contact", id: "contact", code: "05", label: "Contact" },
-];
-
-export const SYSTEM_SPECS = [
-  { label: "CURRENT ROLE", value: "Network Ops Intern · Correos Telecom" },
-  { label: "EDUCATION", value: "B.S. Telecom Engineering · URJC" },
-  { label: "THESIS FOCUS", value: "Spec-Driven Dev (SDD) w/ AI Agents" },
-  { label: "CORE STACK", value: "Cisco IOS · Linux ARM64 · Python · Next.js" },
-];
-
-export const HERO_PILLARS = [
-  {
-    code: "01",
-    title: "Network Operations",
-    detail: "Cisco IOS scripting, diagnostics & config auditing",
-  },
-  {
-    code: "02",
-    title: "Self-Hosted Agents",
-    detail: "ARM64 Linux gateways, memory & tool orchestration",
-  },
-  {
-    code: "03",
-    title: "Neuro-Symbolic AI",
-    detail: "LLM spec extraction paired with OR-Tools CP-SAT",
-  },
-  {
-    code: "04",
-    title: "Spec-Driven Delivery",
-    detail: "Auditable, testable workflows over vibe-coding",
-  },
-];
 
 // Flat list preserved for JSON-LD structured data
 export const SKILLS = [

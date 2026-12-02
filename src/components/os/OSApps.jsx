@@ -152,7 +152,7 @@ export function ReadMeApp({ onOpenApp, onCopyEmail, copied }) {
         className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D] shrink-0"
       >
         <span>ReadMe.md · UTF-8</span>
-        <span>40.4168° N, 3.7038° W</span>
+        <span>{PROFILE.coordinates}</span>
       </div>
     </div>
   );
@@ -333,7 +333,7 @@ export function SystemsFinderApp() {
         style={monoStyle}
         className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D] shrink-0"
       >
-        <span>{visibleFiles.length} items selected: {project.code}</span>
+        <span>{visibleFiles.length} items · Selected: {project.code}</span>
         <span>Read-Only · Local Spec</span>
       </div>
     </div>
@@ -352,7 +352,7 @@ const QUICK_CMDS = [
   "wallpaper",
 ];
 
-export function TerminalApp({ onOpenApp, onCycleWallpaper, wallpaperName }) {
+export function TerminalApp({ onOpenApp, onCycleWallpaper }) {
   const [entries, setEntries] = useState([
     {
       cmd: null,
@@ -438,8 +438,8 @@ export function TerminalApp({ onOpenApp, onCycleWallpaper, wallpaperName }) {
       onOpenApp("contact");
       lines = ["→ Launched Mail Composer"];
     } else if (cmd === "wallpaper") {
-      onCycleWallpaper();
-      lines = [`→ Switched desktop surface (previous: ${wallpaperName})`];
+      const nextSurface = onCycleWallpaper();
+      lines = [`→ Switched desktop surface to ${nextSurface}`];
     } else {
       lines = [`sh: ${trimmed}: command not found. Try 'help'.`];
     }
@@ -618,6 +618,8 @@ export function ExperienceLedgerApp() {
    5. Mail Composer — Classic Editorial Dispatch Window
    ============================================================================ */
 export function ContactMailApp({ onCopyEmail, copied }) {
+  const mailSubject = `Junior Engineering Opportunity — ${PROFILE.shortName}`;
+
   return (
     <div className="h-full flex flex-col bg-[#FAF8F3] text-[#1C1B18]">
       {/* Authentic Mail Header Fields */}
@@ -633,9 +635,7 @@ export function ContactMailApp({ onCopyEmail, copied }) {
         </div>
         <div className="px-4 py-2 flex items-center gap-3">
           <span className="text-[#757166] w-14 shrink-0">SUBJECT:</span>
-          <span className="text-[#1C1B18]">
-            Junior Engineering Opportunity — {PROFILE.shortName}
-          </span>
+          <span className="text-[#1C1B18]">{mailSubject}</span>
         </div>
       </div>
 
@@ -652,7 +652,7 @@ export function ContactMailApp({ onCopyEmail, copied }) {
 
         <div className="space-y-2">
           <a
-            href={`mailto:${PROFILE.email}`}
+            href={`mailto:${PROFILE.email}?subject=${encodeURIComponent(mailSubject)}`}
             className="w-full inline-flex items-center justify-between px-4 py-2.5 bg-[#1C1B18] text-[#FAF8F3] text-xs font-medium hover:bg-[#C24E27] transition-colors"
           >
             <span>Open Default Mail Client</span>

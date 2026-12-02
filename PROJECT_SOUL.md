@@ -35,24 +35,23 @@ Cualquier agente de investigación o implementación **DEBE** respetar estas reg
 - **Framework:** Next.js `16.2.2` (App Router) — **Leer `node_modules/next/dist/docs/` ante dudas de API** (regla en `AGENTS.md`).
 - **Exportación estática obligatoria:** `next.config.mjs` define `output: 'export'` y `images: { unoptimized: true }`. Todo el sitio se exporta a `out/` (sin Server Actions ni API Routes dinámicas en runtime, salvo que se cambie explícitamente la arquitectura de despliegue).
 - **UI & Estilos:** React `19.2.4`, Tailwind CSS `v4` (`@tailwindcss/postcss`, tokens en `src/app/globals.css`), `lucide-react` `1.7.0`.
-- **Animación:** `framer-motion` `12.38.0` instalado y montado en `MotionProvider.jsx`, **pero actualmente sin uso real** (ver auditoría).
+- **Animación:** Transiciones CSS puras y WebAudio táctil (se eliminó `framer-motion` y `MotionProvider.jsx` en Paso 0 al no tener uso real).
 - **Lenguaje:** JavaScript / JSX con alias `@/*` → `./src/*` (`jsconfig.json`).
-- **Calidad:** `npm run lint` (`eslint-config-next/core-web-vitals`) pasa limpio (0 errores, 0 warnings).
-- **Control de versiones:** Actualmente el directorio **no tiene repositorio Git inicializado** (`.git` no existe).
+- **Calidad:** `npm run lint` (`eslint-config-next/core-web-vitals`) y `npm run build` (`output: 'export'`) pasan limpios (0 errores, 0 warnings).
+- **Control de versiones:** Repositorio Git inicializado en rama `main` con commit base inicial y commit local de Paso 0.
 
 ### 2.2 Inventario de Archivos Clave
 | Archivo | Responsabilidad |
 | :--- | :--- |
 | `DESIGN.md` | Contrato visual: paleta, tipografía y reglas de ventanas/iconos. |
-| `src/app/layout.js` | Fuentes Google (`IBM_Plex_Sans`, `IBM_Plex_Mono`, `Instrument_Serif`), SEO metadata, OpenGraph/Twitter, JSON-LD `Person`, favicon SVG inline y `MotionProvider`. |
+| `src/app/layout.js` | Fuentes Google (`IBM_Plex_Sans`, `IBM_Plex_Mono`, `Instrument_Serif`), SEO metadata, OpenGraph/Twitter, JSON-LD `Person` y favicon SVG inline. |
 | `src/app/page.js` | Punto de entrada; renderiza únicamente `<SergioOS />`. |
 | `src/app/globals.css` | Tailwind v4 `@theme inline` y estilos base. |
-| `src/data/portfolio.js` | Datos del perfil, habilidades, experiencia (`JOURNEY`) y 4 proyectos (`PROJECTS`). |
-| `src/components/os/SergioOS.jsx` | Shell del OS (870 líneas): menubar, 4 wallpapers, sticky note, iconos de escritorio, gestor de ventanas arrastrables/maximizables, dock inferior, audio WebAudio y layout móvil (`<md`). |
-| `src/components/os/OSApps.jsx` | Las 5 aplicaciones internas (696 líneas): `ReadMeApp`, `SystemsFinderApp`, `TerminalApp`, `ExperienceLedgerApp`, `ContactMailApp`. |
+| `src/data/portfolio.js` | Datos canónicos del perfil, habilidades (`SKILLS`, `SKILL_DOMAINS` con `summary`), experiencia (`JOURNEY`) y 4 proyectos (`PROJECTS`). |
+| `src/components/os/SergioOS.jsx` | Shell del OS: menubar, 4 wallpapers, sticky note, iconos de escritorio, gestor de ventanas arrastrables/maximizables, dock inferior, audio WebAudio y layout móvil (`<md`). |
+| `src/components/os/OSApps.jsx` | Las 5 aplicaciones internas: `ReadMeApp`, `SystemsFinderApp`, `TerminalApp`, `ExperienceLedgerApp`, `ContactMailApp`. |
 | `src/components/os/OSIcons.jsx` | 6 iconos SVG artesanales (`SystemEmblem` + 5 iconos de apps). |
-| `src/components/providers/MotionProvider.jsx` | Wrapper `LazyMotion` (`domAnimation`, `strict`) + `MotionConfig reducedMotion="user"`. |
-| `public/` | `profile.webp` (38 KB), `og-image.png` (86 KB, **desactualizado**), `robots.txt`, `sitemap.xml`. |
+| `public/` | `profile.webp` (38 KB), `og-image.png` (86 KB, **desactualizado** — pendiente Fase 3), `robots.txt`, `sitemap.xml`. |
 
 ### 2.3 Las 5 Aplicaciones Actuales
 1. **`ReadMe.md — Dossier`** (`ReadMeApp`): Portada editorial con titular serif, bio, 3 acciones (`Browse Systems Folder`, `$ open terminal`, `Copy email`), retrato enmarcado (`FIG.01`), 4 datos clave y barra de estado.
@@ -73,14 +72,14 @@ Cualquier agente de investigación o implementación **DEBE** respetar estas reg
 - **Base limpia y mantenible:** Código legible, sin dependencias infladas, lint limpio, buena separación de datos en `portfolio.js` y buena adaptación móvil base (`<md`).
 
 ### 3.2 Bugs y Deuda Técnica Detectada (Exactos)
-1. **Bug de cierre (closure) al reactivar el sonido (`src/components/os/SergioOS.jsx:529-534`):** Al pulsar el botón de mute para activar SFX (`setSfx(true)`), se llama inmediatamente a `playClick(880)` mientras `sfx` en el closure sigue siendo `false`, por lo que `if (!sfx) return` bloquea el sonido de confirmación.
-2. **Desincronización total de marca en `public/og-image.png`:** La imagen OpenGraph/Twitter sigue usando una estética oscura antigua (negro + diagrama naranja oscuro) que no coincide en absoluto con la identidad clara archivística de SergioOS. Al compartir el enlace en LinkedIn o WhatsApp se proyecta otra web.
-3. **Log obsoleto en el comando `wallpaper` (`src/components/os/OSApps.jsx:440-442`):** Al ejecutar `wallpaper`, imprime `(previous: ${wallpaperName})` porque el estado todavía no se ha actualizado, en lugar de anunciar el nuevo wallpaper activo.
-4. **Texto confuso en barra de estado de Finder (`src/components/os/OSApps.jsx:336`):** Muestra `{visibleFiles.length} items selected: {project.code}` en vez de `{visibleFiles.length} items · Selected: {project.code}`.
-5. **Enlace `mailto:` sin asunto pre-rellenado (`src/components/os/OSApps.jsx:655`):** La interfaz muestra `SUBJECT: Junior Engineering Opportunity — Sergio Sanchez`, pero el enlace es simplemente `mailto:${PROFILE.email}` sin `?subject=...`.
-6. **Dependencia muerta en el bundle (`framer-motion`):** `MotionProvider.jsx` envuelve toda la aplicación con `LazyMotion`, pero ningún componente usa `m.*` ni animaciones de Framer Motion. Hay que decidir: aprovecharla con micro-interacciones táctiles sutiles o eliminarla para aligerar el JS.
-7. **Código legado sin usar en `src/data/portfolio.js`:** Existen exports heredados de una landing anterior de scroll vertical (`NAV_LINKS`, `SYSTEM_SPECS`, `HERO_PILLARS`, `PROFILE.eyebrow`, `PROFILE.heroHeadline`, `PROFILE.heroDescription`, `PROFILE.contactHeadline`) y el campo `SKILL_DOMAINS[].summary` nunca se renderiza en `ExperienceLedgerApp`.
-8. **Sin repositorio Git inicializado:** Antes de iterar con múltiples agentes conviene inicializar Git (`git init`) para poder crear ramas, revisar diffs y revertir cambios con seguridad.
+1. **[Resuelto en Paso 0]** **Bug de cierre (closure) al reactivar el sonido (`src/components/os/SergioOS.jsx`):** Corregido añadiendo `force = false` a `playClick` y llamando `if (next) playClick(880, true)` al reactivar SFX.
+2. **Desincronización total de marca en `public/og-image.png` *(abierto para Fase 3)*:** La imagen OpenGraph/Twitter sigue usando una estética oscura antigua (negro + diagrama naranja oscuro) que no coincide en absoluto con la identidad clara archivística de SergioOS. Al compartir el enlace en LinkedIn o WhatsApp se proyecta otra web.
+3. **[Resuelto en Paso 0]** **Log obsoleto en el comando `wallpaper` (`src/components/os/OSApps.jsx`, `SergioOS.jsx`):** `cycleWallpaper()` calcula y devuelve de forma síncrona el nombre de la nueva superficie activa (`→ Switched desktop surface to ${nextSurface}`), eliminando la prop sin uso `wallpaperName`.
+4. **[Resuelto en Paso 0]** **Texto confuso en barra de estado de Finder (`src/components/os/OSApps.jsx`):** Actualizado a `{visibleFiles.length} items · Selected: {project.code}`.
+5. **[Resuelto en Paso 0]** **Enlace `mailto:` sin asunto pre-rellenado (`src/components/os/OSApps.jsx`, `SergioOS.jsx`):** Añadido `?subject=${encodeURIComponent(mailSubject)}` tanto en `ContactMailApp` como en el fallback `mailto:` de `handleCopyEmail`.
+6. **[Resuelto en Paso 0]** **Dependencia muerta en el bundle (`framer-motion`):** Eliminado `MotionProvider.jsx`, des-envuelto `src/app/layout.js` y desinstalado `framer-motion` (eliminando el chunk `MotionConfig` de ~67.6 KB en `out/_next/static/chunks/`).
+7. **[Resuelto en Paso 0 — `summary` preservado]** **Código legado sin usar en `src/data/portfolio.js`:** Eliminados `NAV_LINKS`, `SYSTEM_SPECS`, `HERO_PILLARS`, `PROFILE.eyebrow`, `PROFILE.heroHeadline`, `PROFILE.heroDescription`, `PROFILE.contactHeadline`, `PROFILE.firstName`, `PROFILE.lastName`, `PROFILE.copyrightYear`, y conectado `PROFILE.coordinates` en `ReadMeApp`. Se mantiene **`SKILL_DOMAINS[].summary` intacto** para renderizarlo en futuras fases.
+8. **[Resuelto en Paso 0]** **Repositorio Git inicializado:** `git init` en rama `main`, con commit base inicial y commit local de Paso 0.
 
 ### 3.3 Brechas de UX, Gestor de Ventanas, Accesibilidad y SEO
 1. **Colisión inicial de ventanas y solapamiento con `NOTE.TXT`:** `getInitialWindows(1280)` arranca siempre con ancho asumido `1280` sin recalcular al ancho real del cliente tras montar. En portátiles de `1280×720` o `1366×768` (y en pantallas `md` de `768px–1050px`), `ReadMe.md` (`h: 555, x: 40, y: 24`) tapa la nota adhesiva `NOTE.TXT` (`left-10 bottom-6`) o choca con `Terminal` y el dock inferior.
@@ -146,7 +145,7 @@ Cuando pasemos a la fase de implementación, ejecutar en fases pequeñas y verif
 
 | Fase | Alcance | Criterio de Hecho (DoD) |
 | :--- | :--- | :--- |
-| **Fase 0 — Higiene y Base** | Inicializar Git; arreglar los bugs de la sección 3.2 (SFX mute closure, `wallpaper` log, Finder status bar, `mailto:` subject, limpieza de exports muertos en `portfolio.js`, decisión sobre `framer-motion`). | `npm run lint` y `npm run build` limpios; 0 bugs conocidos de la auditoría. |
+| **Fase 0 — Higiene y Base *(Completada)*** | Git inicializado (`main`, commit base + commit Paso 0); resueltos los bugs de SFX mute closure, `wallpaper` log, Finder status bar y `mailto:` subject; limpiados exports/campos muertos en `portfolio.js` (manteniendo `SKILL_DOMAINS[].summary`); eliminado `MotionProvider.jsx` y desinstalado `framer-motion`. | `npm run lint` y `npm run build` limpios; 0 bugs base pendientes (salvo `og-image.png` reservado para Fase 3). |
 | **Fase 1 — OS Core & Ergonomía** | Geometría inicial adaptativa al viewport (sin solapar `NOTE.TXT` ni el dock); resize de ventanas; minimize/WindowShade; `Escape` y `Cmd/Ctrl+K`; historial `↑/↓` y `Tab` en Terminal; deep-linking por URL; persistencia en `localStorage`; accesibilidad ARIA + SEO DOM + mejora de portada móvil (`<h1>` + foto). | Probado en desktop (`1440px`, `1280×720`, `1024px`) y móvil (`390px`), teclado funcional, sin solapamientos iniciales. |
 | **Fase 2 — Artefactos Profesionales** | Implementar los artefactos seleccionados tras la investigación (diagramas SVG de arquitectura en `Systems`, casos de estudio estructurados, visor/descarga de CV imprimible, modo Quick Reader, y 1–2 desk accessories emblemáticos). | Cumplimiento 100% `DESIGN.md`; cada proyecto privado demuestra profundidad técnica visual. |
 | **Fase 3 — Pulido de Marca y Lanzamiento** | Nuevo `public/og-image.png` coherente con SergioOS; revisión de copy bilingüe o inglés pulido; auditoría de rendimiento/Lighthouse y metadatos finales (`sitemap.xml`, JSON-LD). | Preview social impecable, static export verificado en `out/`, cero regresiones visuales. |
