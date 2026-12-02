@@ -1,8 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, Volume2, VolumeX } from "lucide-react";
-import { PROFILE } from "@/data/portfolio";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Image from "next/image";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Search,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { getPortfolioData } from "@/data/portfolio";
 import {
   ExperienceLedgerIcon,
   MailStampIcon,
@@ -19,16 +35,29 @@ import {
   TerminalApp,
 } from "@/components/os/OSApps";
 
+const serifStyle = {
+  fontFamily: "var(--font-os-serif), Georgia, serif",
+};
+
 const monoStyle = {
   fontFamily: "var(--font-os-mono), ui-monospace, monospace",
 };
 
-const APPS = [
-  { id: "readme", label: "ReadMe.md", title: "ReadMe.md — Dossier", Icon: ReadMeIcon },
-  { id: "systems", label: "Systems", title: "Systems — Finder", Icon: SystemsFolderIcon },
-  { id: "terminal", label: "Terminal", title: "Terminal — zsh (arm64)", Icon: TerminalBoxIcon },
-  { id: "experience", label: "Experience", title: "Experience — Ledger", Icon: ExperienceLedgerIcon },
-  { id: "contact", label: "Mail", title: "Mail — New Dispatch", Icon: MailStampIcon },
+const STORAGE_KEY = "sergioos.state.v1";
+const LANG_STORAGE_KEY = "sergioos.lang";
+const MIN_WIN_W = 360;
+const MIN_WIN_H = 240;
+const NOTE_WIDTH = 276;
+const NOTE_APPROX_H = 166;
+
+let sharedAudioCtx = null;
+
+const APP_META = [
+  { id: "readme", Icon: ReadMeIcon },
+  { id: "systems", Icon: SystemsFolderIcon },
+  { id: "terminal", Icon: TerminalBoxIcon },
+  { id: "experience", Icon: ExperienceLedgerIcon },
+  { id: "contact", Icon: MailStampIcon },
 ];
 
 const WALLPAPERS = [
@@ -78,53 +107,721 @@ const WALLPAPERS = [
   },
 ];
 
-function getInitialWindows(vw = 1280) {
-  const safeRight = Math.max(400, vw - 125);
-  const readmeW = Math.min(585, Math.max(460, Math.round(vw * 0.44)));
-  const termW = Math.min(490, Math.max(380, Math.round(vw * 0.36)));
-  const termX = Math.max(60, Math.min(readmeW + 64, safeRight - termW));
+function getInitialLayout(vw = 1280, vh = 720) {
+  const deskH = Math.max(540, vh - 28);
+  const safeBottom = deskH - 72; // clear of bottom dock
+  const safeRight = Math.max(660, vw - 122); // clear of right icons column
+  const gap = vw >= 1360 ? 24 : 16;
+  const marginX = vw >= 1360 ? 36 : 24;
+  const marginY = vw >= 1360 ? 24 : 18;
+
+  const availW = Math.max(700, safeRight - marginX - gap);
+  const readmeW = Math.min(630, Math.max(380, Math.round(availW * 0.525)));
+  const termW = Math.min(590, Math.max(320, availW - readmeW));
+  const readmeX = marginX;
+  const termX = readmeX + readmeW + gap;
+
+  const readmeH = Math.min(610, Math.max(400, safeBottom - marginY - 12));
+  const termH = Math.min(
+    450,
+    Math.max(260, safeBottom - marginY - NOTE_APPROX_H - gap - 8)
+  );
+  const noteX = termX;
+  const noteY = Math.max(
+    marginY + termH + gap,
+    Math.min(safeBottom - NOTE_APPROX_H - 6, marginY + termH + gap)
+  );
+
+  const sysW = Math.min(760, Math.max(520, safeRight - 140));
+  const sysH = Math.min(520, Math.max(380, safeBottom - 60));
+  const expW = Math.min(680, Math.max(480, safeRight - 180));
+  const expH = Math.min(540, Math.max(400, safeBottom - 68));
 
   return {
-    readme: { open: true, maximized: false, x: 40, y: 24, w: readmeW, h: 555, z: 22 },
-    terminal: { open: true, maximized: false, x: termX, y: 92, w: termW, h: 405, z: 18 },
-    systems: { open: false, maximized: false, x: 110, y: 42, w: 710, h: 480, z: 12 },
-    experience: { open: false, maximized: false, x: 155, y: 58, w: 640, h: 500, z: 10 },
-    contact: { open: false, maximized: false, x: 240, y: 84, w: 460, h: 365, z: 10 },
+    windows: {
+      readme: {
+        open: true,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: readmeX,
+        y: marginY,
+        w: readmeW,
+        h: readmeH,
+        z: 22,
+      },
+      terminal: {
+        open: true,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: termX,
+        y: marginY,
+        w: termW,
+        h: termH,
+        z: 18,
+      },
+      systems: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.min(96, Math.max(24, safeRight - sysW)),
+        y: 36,
+        w: sysW,
+        h: sysH,
+        z: 12,
+      },
+      experience: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.min(140, Math.max(28, safeRight - expW)),
+        y: 44,
+        w: expW,
+        h: expH,
+        z: 10,
+      },
+      contact: {
+        open: false,
+        minimized: false,
+        shaded: false,
+        maximized: false,
+        x: Math.min(220, Math.max(32, safeRight - 460)),
+        y: 64,
+        w: 460,
+        h: 375,
+        z: 10,
+      },
+    },
+    notePos: { x: noteX, y: noteY },
   };
 }
 
-export default function SergioOS() {
-  const [windows, setWindows] = useState(() => getInitialWindows(1280));
+function clampWindowsToViewport(winMap, vw, vh) {
+  const deskH = Math.max(480, vh - 28);
+  const next = {};
+  Object.keys(winMap).forEach((k) => {
+    const w = winMap[k];
+    const safeW = Math.max(MIN_WIN_W, Math.min(w.w, Math.max(MIN_WIN_W, vw - 40)));
+    const safeH = Math.max(MIN_WIN_H, Math.min(w.h, Math.max(MIN_WIN_H, deskH - 80)));
+    next[k] = {
+      ...w,
+      w: safeW,
+      h: safeH,
+      x: Math.max(8, Math.min(w.x, Math.max(8, vw - 220))),
+      y: Math.max(6, Math.min(w.y, Math.max(6, deskH - 120))),
+    };
+  });
+  return next;
+}
+
+function clampNotePos(pos, vw, vh) {
+  const deskH = Math.max(480, vh - 28);
+  return {
+    x: Math.max(8, Math.min(pos.x, Math.max(8, vw - NOTE_WIDTH - 16))),
+    y: Math.max(8, Math.min(pos.y, Math.max(8, deskH - NOTE_APPROX_H - 72))),
+  };
+}
+
+function parseHashRoute(hash, projects) {
+  const raw = (hash || "").replace(/^#/, "").trim().toLowerCase();
+  if (!raw) return null;
+
+  const segments = raw.split("/").filter(Boolean);
+  const first = segments[0];
+  const second = segments[1];
+
+  if (first === "readme" || first === "dossier") return { app: "readme" };
+  if (first === "terminal" || first === "shell") return { app: "terminal" };
+  if (first === "experience" || first === "ledger") return { app: "experience" };
+  if (first === "contact" || first === "mail") return { app: "contact" };
+
+  if (first === "systems" || first === "projects") {
+    let projectId = null;
+    if (second) {
+      const clean = second.replace(/^sys-/, "");
+      if (clean === "01" || clean === "1") projectId = projects[0]?.id;
+      else if (clean === "02" || clean === "2") projectId = projects[1]?.id;
+      else if (clean === "03" || clean === "3") projectId = projects[2]?.id;
+      else if (clean === "04" || clean === "4") projectId = projects[3]?.id;
+      else {
+        const found = projects.find(
+          (p) => p.id.toLowerCase() === clean || p.code.toLowerCase() === second
+        );
+        if (found) projectId = found.id;
+      }
+    }
+    return { app: "systems", projectId };
+  }
+  return null;
+}
+
+function subscribeMobileMedia(callback) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(max-width: 767px)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getMobileSnapshot() {
+  if (typeof window === "undefined") return null;
+  return window.matchMedia("(max-width: 767px)").matches;
+}
+
+function getMobileServerSnapshot() {
+  return null;
+}
+
+export default function SergioOS({ initialData }) {
+  const defaultLayout = useMemo(() => getInitialLayout(1280, 720), []);
+
+  const [lang, setLang] = useState("en");
+  const [windows, setWindows] = useState(() => defaultLayout.windows);
+  const [notePos, setNotePos] = useState(() => defaultLayout.notePos);
   const [focusedId, setFocusedId] = useState("readme");
   const [topZ, setTopZ] = useState(30);
   const [selectedIcon, setSelectedIcon] = useState("readme");
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    () => (initialData || getPortfolioData("en")).projects[0].id
+  );
   const [mobileApp, setMobileApp] = useState(null);
+  const isMobileViewport = useSyncExternalStore(
+    subscribeMobileMedia,
+    getMobileSnapshot,
+    getMobileServerSnapshot
+  );
 
   const [openMenu, setOpenMenu] = useState(null);
+  const [quickLaunchOpen, setQuickLaunchOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState("");
+  const [quickSelectedIdx, setQuickSelectedIdx] = useState(0);
+
   const [wallpaperIdx, setWallpaperIdx] = useState(0);
   const [showNote, setShowNote] = useState(true);
   const [sfx, setSfx] = useState(true);
   const [clock, setClock] = useState("Madrid");
   const [copied, setCopied] = useState(false);
 
-  const audioRef = useRef(null);
-  const wallpaper = WALLPAPERS[wallpaperIdx];
+  const hydratedRef = useRef(false);
+  const quickInputRef = useRef(null);
 
-  // Keep windows cleanly within bounds on viewport resize
+  const localeData = useMemo(() => {
+    if (lang === "en" && initialData) return initialData;
+    return getPortfolioData(lang);
+  }, [lang, initialData]);
+
+  const { profile, projects, ui } = localeData;
+  const wallpaper = WALLPAPERS[wallpaperIdx] || WALLPAPERS[0];
+
+  const apps = useMemo(
+    () =>
+      APP_META.map((meta) => ({
+        ...meta,
+        label: ui.apps[meta.id].label,
+        short: ui.apps[meta.id].short,
+        title: ui.apps[meta.id].title,
+        subtitle: ui.apps[meta.id].subtitle,
+      })),
+    [ui]
+  );
+
+  // Audio feedback helper
+  const playClick = useCallback(
+    (freq = 780, force = false) => {
+      if (!sfx && !force) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        const ctx = sharedAudioCtx;
+        if (ctx.state === "suspended") ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.015);
+        gain.gain.setValueAtTime(0.045, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.015);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.016);
+      } catch {
+        // Ignore autoplay restrictions
+      }
+    },
+    [sfx]
+  );
+
+  // Language switcher persisted in localStorage + URL query (?lang=es)
+  const applyLanguage = useCallback(
+    (nextLang, silent = false) => {
+      const normalized = nextLang === "es" ? "es" : "en";
+      if (!silent) playClick(800);
+      setLang(normalized);
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = normalized;
+      }
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(LANG_STORAGE_KEY, normalized);
+        } catch {
+          // Ignore storage quota errors
+        }
+        try {
+          const url = new URL(window.location.href);
+          if (normalized === "es") {
+            url.searchParams.set("lang", "es");
+          } else {
+            url.searchParams.delete("lang");
+          }
+          window.history.replaceState(
+            null,
+            "",
+            `${url.pathname}${url.search}${url.hash}`
+          );
+        } catch {
+          // Ignore history API errors
+        }
+      }
+    },
+    [playClick]
+  );
+
+  const findNextVisibleFocus = useCallback((winMap, excludeId) => {
+    let bestId = null;
+    let bestZ = -1;
+    Object.keys(winMap).forEach((k) => {
+      if (k === excludeId) return;
+      const w = winMap[k];
+      if (w.open && !w.minimized && w.z > bestZ) {
+        bestZ = w.z;
+        bestId = k;
+      }
+    });
+    return bestId;
+  }, []);
+
+  const focusWindow = useCallback(
+    (id, silent = false) => {
+      if (!silent) playClick(760);
+      setTopZ((prevZ) => {
+        const nextZ = prevZ + 1;
+        setWindows((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            open: true,
+            minimized: false,
+            z: nextZ,
+          },
+        }));
+        return nextZ;
+      });
+      setFocusedId(id);
+      setSelectedIcon(id);
+    },
+    [playClick]
+  );
+
+  const openTargetApp = useCallback(
+    (target, silent = false) => {
+      if (typeof window !== "undefined" && window.innerWidth < 768) {
+        if (!silent) playClick(760);
+        setMobileApp(target);
+      } else {
+        focusWindow(target, silent);
+      }
+    },
+    [focusWindow, playClick]
+  );
+
+  const openProjectTarget = useCallback(
+    (projectId, updateHash = true) => {
+      setSelectedProjectId(projectId);
+      openTargetApp("systems");
+      if (updateHash && typeof window !== "undefined") {
+        const proj = projects.find((p) => p.id === projectId);
+        if (proj) {
+          const num = proj.code.replace("SYS-", "").toLowerCase();
+          try {
+            const url = new URL(window.location.href);
+            window.history.replaceState(
+              null,
+              "",
+              `${url.pathname}${url.search}#systems/${num}`
+            );
+          } catch {
+            // Ignore
+          }
+        }
+      }
+    },
+    [openTargetApp, projects]
+  );
+
+  const handleDockClick = useCallback(
+    (id) => {
+      const win = windows[id];
+      if (win.open && !win.minimized && focusedId === id) {
+        // Minimize active window to dock
+        playClick(540);
+        setWindows((prev) => {
+          const next = {
+            ...prev,
+            [id]: { ...prev[id], minimized: true, maximized: false },
+          };
+          setFocusedId(findNextVisibleFocus(next, id));
+          return next;
+        });
+      } else {
+        focusWindow(id);
+      }
+    },
+    [windows, focusedId, playClick, findNextVisibleFocus, focusWindow]
+  );
+
+  const closeWindow = useCallback(
+    (id) => {
+      playClick(520);
+      setWindows((prev) => {
+        const next = {
+          ...prev,
+          [id]: {
+            ...prev[id],
+            open: false,
+            minimized: false,
+            maximized: false,
+            shaded: false,
+          },
+        };
+        setFocusedId((curr) =>
+          curr === id ? findNextVisibleFocus(next, id) : curr
+        );
+        return next;
+      });
+    },
+    [playClick, findNextVisibleFocus]
+  );
+
+  const toggleShade = useCallback(
+    (id) => {
+      playClick(720);
+      let nextShaded = false;
+      setTopZ((prevZ) => {
+        const nextZ = prevZ + 1;
+        setWindows((prev) => {
+          nextShaded = !prev[id].shaded;
+          return {
+            ...prev,
+            [id]: {
+              ...prev[id],
+              open: true,
+              minimized: false,
+              maximized: false,
+              shaded: nextShaded,
+              z: nextZ,
+            },
+          };
+        });
+        return nextZ;
+      });
+      setFocusedId(id);
+      return nextShaded;
+    },
+    [playClick]
+  );
+
+  const toggleMaximize = useCallback(
+    (id) => {
+      playClick(840);
+      setTopZ((prevZ) => {
+        const nextZ = prevZ + 1;
+        setWindows((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            maximized: !prev[id].maximized,
+            shaded: false,
+            minimized: false,
+            z: nextZ,
+          },
+        }));
+        return nextZ;
+      });
+      setFocusedId(id);
+    },
+    [playClick]
+  );
+
+  const tileWindows = useCallback(() => {
+    playClick(700);
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 720;
+    const deskH = Math.max(480, vh - 28);
+    const safeBottom = deskH - 72;
+    const safeRight = Math.max(660, vw - 122);
+
+    setWindows((prev) => {
+      const openIds = APP_META.map((a) => a.id).filter(
+        (id) => prev[id].open && !prev[id].minimized
+      );
+      if (!openIds.length) return prev;
+      const cols = openIds.length === 1 ? 1 : 2;
+      const rows = Math.ceil(openIds.length / cols);
+      const padX = 20;
+      const padY = 16;
+      const cellW = Math.max(
+        MIN_WIN_W,
+        Math.floor((safeRight - padX * (cols + 1)) / cols)
+      );
+      const cellH = Math.max(
+        MIN_WIN_H,
+        Math.floor((safeBottom - padY * (rows + 1)) / rows)
+      );
+
+      const next = { ...prev };
+      openIds.forEach((id, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        next[id] = {
+          ...next[id],
+          maximized: false,
+          shaded: false,
+          x: padX + col * (cellW + padX),
+          y: padY + row * (cellH + padY),
+          w: cellW,
+          h: cellH,
+        };
+      });
+      return next;
+    });
+    setOpenMenu(null);
+  }, [playClick]);
+
+  const closeAllWindows = useCallback(() => {
+    playClick(460);
+    setWindows((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((k) => {
+        next[k] = {
+          ...next[k],
+          open: false,
+          minimized: false,
+          maximized: false,
+          shaded: false,
+        };
+      });
+      return next;
+    });
+    setFocusedId(null);
+    setOpenMenu(null);
+  }, [playClick]);
+
+  const resetDesktop = useCallback(() => {
+    playClick(740);
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 720;
+    const fresh = getInitialLayout(vw, vh);
+    setWindows(fresh.windows);
+    setNotePos(fresh.notePos);
+    setFocusedId("readme");
+    setSelectedIcon("readme");
+    setShowNote(true);
+    setOpenMenu(null);
+    setMobileApp(null);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+  }, [playClick]);
+
+  const cycleWallpaper = useCallback(() => {
+    playClick(860);
+    const nextIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
+    setWallpaperIdx(nextIdx);
+    return WALLPAPERS[nextIdx].name;
+  }, [playClick, wallpaperIdx]);
+
+  const setWallpaperById = useCallback(
+    (id) => {
+      const idx = WALLPAPERS.findIndex(
+        (w) => w.id === id.toLowerCase() || w.name.toLowerCase().includes(id.toLowerCase())
+      );
+      if (idx < 0) return null;
+      playClick(860);
+      setWallpaperIdx(idx);
+      return WALLPAPERS[idx].name;
+    },
+    [playClick]
+  );
+
+  const handleSetSfx = useCallback(
+    (enabled) => {
+      setSfx(enabled);
+      if (enabled) playClick(880, true);
+    },
+    [playClick]
+  );
+
+  const handleCopyEmail = useCallback(async () => {
+    playClick(820);
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.assign(
+        `mailto:${profile.email}?subject=${encodeURIComponent(profile.mailSubject)}`
+      );
+    }
+  }, [playClick, profile.email, profile.mailSubject]);
+
+  // Hydrate client state: viewport geometry, ?lang / localStorage, and hash deep-link
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    const enProjects = getPortfolioData("en").projects;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+
+      // 1. Language priority: ?lang=es|en > localStorage > en
+      let resolvedLang = "en";
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramLang = params.get("lang");
+        if (paramLang === "es" || paramLang === "en") {
+          resolvedLang = paramLang;
+        } else {
+          const storedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
+          if (storedLang === "es" || storedLang === "en") {
+            resolvedLang = storedLang;
+          }
+        }
+      } catch {
+        // Ignore
+      }
+      if (resolvedLang !== "en") {
+        setLang(resolvedLang);
+        document.documentElement.lang = resolvedLang;
+      }
+
+      // 2. Restore saved preferences & layout, or adapt fresh layout to real viewport
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let baseLayout = getInitialLayout(vw, vh);
+
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            typeof parsed.wallpaperIdx === "number" &&
+            WALLPAPERS[parsed.wallpaperIdx]
+          ) {
+            setWallpaperIdx(parsed.wallpaperIdx);
+          }
+          if (typeof parsed.sfx === "boolean") setSfx(parsed.sfx);
+          if (typeof parsed.showNote === "boolean") setShowNote(parsed.showNote);
+          if (parsed.notePos && typeof parsed.notePos.x === "number") {
+            baseLayout = {
+              ...baseLayout,
+              notePos: clampNotePos(parsed.notePos, vw, vh),
+            };
+          }
+          if (parsed.windows && parsed.windows.readme) {
+            const merged = {};
+            APP_META.forEach(({ id }) => {
+              merged[id] = {
+                ...baseLayout.windows[id],
+                ...(parsed.windows[id] || {}),
+              };
+            });
+            baseLayout = {
+              ...baseLayout,
+              windows: clampWindowsToViewport(merged, vw, vh),
+            };
+          }
+        }
+      } catch {
+        // Ignore corrupt storage
+      }
+
+      // 3. Apply URL hash route on top if present
+      const route = parseHashRoute(window.location.hash, enProjects);
+      if (route) {
+        if (route.projectId) setSelectedProjectId(route.projectId);
+        if (vw < 768) {
+          setMobileApp(route.app);
+        } else {
+          baseLayout.windows[route.app] = {
+            ...baseLayout.windows[route.app],
+            open: true,
+            minimized: false,
+            z: 35,
+          };
+          setFocusedId(route.app);
+          setSelectedIcon(route.app);
+          setTopZ(36);
+        }
+      }
+
+      setWindows(baseLayout.windows);
+      setNotePos(baseLayout.notePos);
+      hydratedRef.current = true;
+    });
+
+    const onHashChange = () => {
+      const nextRoute = parseHashRoute(window.location.hash, enProjects);
+      if (!nextRoute) return;
+      if (nextRoute.projectId) setSelectedProjectId(nextRoute.projectId);
+      if (window.innerWidth < 768) {
+        setMobileApp(nextRoute.app);
+      } else {
+        focusWindow(nextRoute.app, true);
+      }
+    };
+
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [focusWindow]);
+
+  // Persist workspace preferences & layout to localStorage
+  useEffect(() => {
+    if (!hydratedRef.current || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          wallpaperIdx,
+          sfx,
+          showNote,
+          notePos,
+          windows,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [wallpaperIdx, sfx, showNote, notePos, windows]);
+
+  // Keep windows and NOTE.TXT cleanly within bounds on viewport resize
   useEffect(() => {
     const onResize = () => {
       if (window.innerWidth < 768) return;
-      setWindows((prev) => {
-        const next = { ...prev };
-        Object.keys(next).forEach((k) => {
-          next[k] = {
-            ...next[k],
-            x: Math.min(next[k].x, Math.max(16, window.innerWidth - 260)),
-            y: Math.min(next[k].y, Math.max(12, window.innerHeight - 160)),
-          };
-        });
-        return next;
-      });
+      setWindows((prev) =>
+        clampWindowsToViewport(prev, window.innerWidth, window.innerHeight)
+      );
+      setNotePos((prev) =>
+        clampNotePos(prev, window.innerWidth, window.innerHeight)
+      );
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -134,7 +831,7 @@ export default function SergioOS() {
   useEffect(() => {
     const tick = () => {
       try {
-        const str = new Intl.DateTimeFormat("en-GB", {
+        const str = new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-GB", {
           timeZone: "Europe/Madrid",
           weekday: "short",
           hour: "2-digit",
@@ -148,7 +845,7 @@ export default function SergioOS() {
     tick();
     const t = setInterval(tick, 30000);
     return () => clearInterval(t);
-  }, []);
+  }, [lang]);
 
   // Close menubar dropdown on outside click
   useEffect(() => {
@@ -160,137 +857,160 @@ export default function SergioOS() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [openMenu]);
 
-  const playClick = (freq = 780, force = false) => {
-    if (!sfx && !force) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioRef.current) audioRef.current = new AudioCtx();
-      const ctx = audioRef.current;
-      if (ctx.state === "suspended") ctx.resume();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.015);
-      gain.gain.setValueAtTime(0.045, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.015);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.016);
-    } catch {
-      // Ignore browser autoplay restrictions
+  // Global keyboard shortcuts: Cmd/Ctrl+K and Escape
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        playClick(800);
+        setOpenMenu(null);
+        setQuickLaunchOpen((prev) => {
+          const next = !prev;
+          if (next) {
+            setQuickQuery("");
+            setQuickSelectedIdx(0);
+          }
+          return next;
+        });
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (openMenu) {
+          e.preventDefault();
+          setOpenMenu(null);
+          return;
+        }
+        if (quickLaunchOpen) {
+          e.preventDefault();
+          setQuickLaunchOpen(false);
+          return;
+        }
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") {
+          document.activeElement.blur();
+          return;
+        }
+        if (typeof window !== "undefined" && window.innerWidth >= 768 && focusedId) {
+          const activeWin = windows[focusedId];
+          if (activeWin?.open && !activeWin.minimized) {
+            e.preventDefault();
+            closeWindow(focusedId);
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openMenu, quickLaunchOpen, focusedId, windows, closeWindow, playClick]);
+
+  // Focus Quick Launch search input when opened
+  useEffect(() => {
+    if (quickLaunchOpen) {
+      requestAnimationFrame(() => quickInputRef.current?.focus());
     }
-  };
+  }, [quickLaunchOpen]);
 
-  const focusWindow = (id) => {
-    playClick(760);
-    const nextZ = topZ + 1;
-    setTopZ(nextZ);
-    setFocusedId(id);
-    setSelectedIcon(id);
-    setWindows((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], open: true, z: nextZ },
-    }));
-  };
+  // Quick Launch items (pure data descriptors so no refs are captured in render)
+  const quickLaunchItems = useMemo(() => {
+    const g = ui.quickLaunch.groups;
+    const list = [
+      ...apps.map((app) => ({
+        id: `app-${app.id}`,
+        group: g.apps,
+        label: app.label,
+        meta: app.subtitle,
+        keywords: `${app.id} ${app.label} ${app.title}`,
+        action: "app",
+        value: app.id,
+      })),
+      ...projects.map((p) => ({
+        id: `sys-${p.id}`,
+        group: g.systems,
+        label: `${p.code} — ${p.name}`,
+        meta: p.filename,
+        keywords: `${p.code} ${p.name} ${p.filename} ${p.tags.join(" ")}`,
+        action: "project",
+        value: p.id,
+      })),
+      {
+        id: "act-tile",
+        group: g.actions,
+        label: ui.menu.tileWindows,
+        meta: "tile",
+        keywords: "tile layout windows mosaico",
+        action: "tile",
+        value: null,
+      },
+      {
+        id: "act-reset",
+        group: g.actions,
+        label: ui.menu.resetLayout,
+        meta: "reset",
+        keywords: "reset desktop layout restablecer",
+        action: "reset",
+        value: null,
+      },
+      {
+        id: "act-lang",
+        group: g.actions,
+        label:
+          lang === "en"
+            ? "Switch Language → Español (ES)"
+            : "Cambiar Idioma → English (EN)",
+        meta: lang === "en" ? "ES" : "EN",
+        keywords: "language idioma english spanish en es",
+        action: "lang",
+        value: lang === "en" ? "es" : "en",
+      },
+      {
+        id: "act-email",
+        group: g.actions,
+        label: ui.menu.copyEmail,
+        meta: profile.email,
+        keywords: "email copy contact correo",
+        action: "email",
+        value: null,
+      },
+      ...WALLPAPERS.map((wp, idx) => ({
+        id: `wp-${wp.id}`,
+        group: g.surfaces,
+        label: wp.name,
+        meta: `theme ${wp.id}`,
+        keywords: `surface wallpaper theme ${wp.id} ${wp.name}`,
+        action: "wallpaper",
+        value: idx,
+      })),
+    ];
 
-  const closeWindow = (id) => {
-    playClick(520);
-    setWindows((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], open: false, maximized: false },
-    }));
-    if (focusedId === id) setFocusedId(null);
-  };
+    const q = quickQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.meta.toLowerCase().includes(q) ||
+        item.keywords.toLowerCase().includes(q)
+    );
+  }, [ui, apps, projects, lang, profile.email, quickQuery]);
 
-  const toggleMaximize = (id) => {
-    playClick(840);
-    const nextZ = topZ + 1;
-    setTopZ(nextZ);
-    setFocusedId(id);
-    setWindows((prev) => ({
-      ...prev,
-      [id]: { ...prev[id], maximized: !prev[id].maximized, z: nextZ },
-    }));
-  };
-
-  const tileWindows = () => {
-    playClick(700);
-    const vw = typeof window !== "undefined" ? window.innerWidth : 1360;
-    const vh = typeof window !== "undefined" ? window.innerHeight : 820;
-    const openIds = APPS.map((a) => a.id).filter((id) => windows[id].open);
-    if (!openIds.length) return;
-    const usableW = Math.max(640, vw - 140);
-    const cols = openIds.length === 1 ? 1 : 2;
-    const rows = Math.ceil(openIds.length / cols);
-    const cellW = Math.floor((usableW - 24 * (cols + 1)) / cols);
-    const cellH = Math.floor((vh - 110 - 18 * (rows + 1)) / rows);
-
-    setWindows((prev) => {
-      const next = { ...prev };
-      openIds.forEach((id, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        next[id] = {
-          ...next[id],
-          maximized: false,
-          x: 24 + col * (cellW + 18),
-          y: 20 + row * (cellH + 16),
-          w: cellW,
-          h: Math.max(260, cellH),
-        };
-      });
-      return next;
-    });
-    setOpenMenu(null);
-  };
-
-  const closeAllWindows = () => {
-    playClick(460);
-    setWindows((prev) => {
-      const next = { ...prev };
-      Object.keys(next).forEach((k) => {
-        next[k] = { ...next[k], open: false, maximized: false };
-      });
-      return next;
-    });
-    setFocusedId(null);
-    setOpenMenu(null);
-  };
-
-  const resetDesktop = () => {
-    playClick(740);
-    const vw = typeof window !== "undefined" ? window.innerWidth : 1360;
-    setWindows(getInitialWindows(vw));
-    setFocusedId("readme");
-    setShowNote(true);
-    setOpenMenu(null);
-  };
-
-  const cycleWallpaper = () => {
-    playClick(860);
-    const nextIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
-    setWallpaperIdx(nextIdx);
-    return WALLPAPERS[nextIdx].name;
-  };
-
-  const handleCopyEmail = async () => {
-    playClick(820);
-    try {
-      await navigator.clipboard.writeText(PROFILE.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      const mailSubject = `Junior Engineering Opportunity — ${PROFILE.shortName}`;
-      window.location.assign(
-        `mailto:${PROFILE.email}?subject=${encodeURIComponent(mailSubject)}`
-      );
+  const executeQuickLaunchItem = (item) => {
+    if (!item) return;
+    if (item.action === "app") openTargetApp(item.value);
+    else if (item.action === "project") openProjectTarget(item.value);
+    else if (item.action === "tile") tileWindows();
+    else if (item.action === "reset") resetDesktop();
+    else if (item.action === "lang") applyLanguage(item.value);
+    else if (item.action === "email") handleCopyEmail();
+    else if (item.action === "wallpaper") {
+      playClick(820);
+      setWallpaperIdx(item.value);
     }
+    setQuickLaunchOpen(false);
   };
 
-  const startDrag = (id, e) => {
+  // Pointer drag for windows
+  const startDragWindow = (id, e) => {
     if (e.target.closest("button")) return;
     if (windows[id].maximized) return;
     focusWindow(id);
@@ -302,12 +1022,13 @@ export default function SergioOS() {
     const onMove = (ev) => {
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
+      const deskH = Math.max(480, window.innerHeight - 28);
       setWindows((prev) => ({
         ...prev,
         [id]: {
           ...prev[id],
-          x: Math.max(8, Math.min(window.innerWidth - 220, orig.x + dx)),
-          y: Math.max(6, Math.min(window.innerHeight - 130, orig.y + dy)),
+          x: Math.max(8, Math.min(window.innerWidth - 200, orig.x + dx)),
+          y: Math.max(6, Math.min(deskH - 44, orig.y + dy)),
         },
       }));
     };
@@ -321,40 +1042,168 @@ export default function SergioOS() {
     window.addEventListener("pointerup", onUp);
   };
 
-  const renderApp = (id) => {
+  // Pointer resize for windows (classic System 7 Size Box)
+  const startResizeWindow = (id, e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (windows[id].maximized || windows[id].shaded) return;
+    focusWindow(id);
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const orig = windows[id];
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      const deskH = Math.max(480, window.innerHeight - 28);
+      const maxW = Math.max(MIN_WIN_W, window.innerWidth - orig.x - 16);
+      const maxH = Math.max(MIN_WIN_H, deskH - orig.y - 68);
+      setWindows((prev) => ({
+        ...prev,
+        [id]: {
+          ...prev[id],
+          w: Math.max(MIN_WIN_W, Math.min(maxW, orig.w + dx)),
+          h: Math.max(MIN_WIN_H, Math.min(maxH, orig.h + dy)),
+        },
+      }));
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  // Pointer drag for sticky NOTE.TXT
+  const startDragNote = (e) => {
+    if (e.target.closest("button")) return;
+    playClick(700);
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const orig = notePos;
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      setNotePos(
+        clampNotePos(
+          { x: orig.x + dx, y: orig.y + dy },
+          window.innerWidth,
+          window.innerHeight
+        )
+      );
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const getWindowSummary = useCallback(() => {
+    return APP_META.map(({ id }) => {
+      const w = windows[id];
+      let state = "CLOSED";
+      if (w.open) {
+        if (w.minimized) state = "MINIMIZED";
+        else if (w.shaded) state = "SHADED";
+        else if (focusedId === id) state = "ACTIVE";
+        else state = "OPEN";
+      }
+      return { id, state, x: Math.round(w.x), y: Math.round(w.y), w: Math.round(w.w), h: Math.round(w.h) };
+    });
+  }, [windows, focusedId]);
+
+  const renderApp = (id, context = "desktop") => {
     if (id === "readme") {
+      // Strictly one <h1> per active view:
+      // - On desktop (or SSR desktop): h1 unless client confirmed mobile viewport
+      // - On mobile when readme is active: h1
+      const headingAs =
+        context === "mobile"
+          ? "h1"
+          : isMobileViewport === true
+          ? "h2"
+          : "h1";
       return (
         <ReadMeApp
-          onOpenApp={(target) => {
-            if (typeof window !== "undefined" && window.innerWidth < 768) {
-              setMobileApp(target);
-            } else {
-              focusWindow(target);
-            }
-          }}
+          data={localeData}
+          headingAs={headingAs}
+          onOpenApp={openTargetApp}
           onCopyEmail={handleCopyEmail}
           copied={copied}
         />
       );
     }
-    if (id === "systems") return <SystemsFinderApp />;
-    if (id === "terminal") {
+    if (id === "systems") {
       return (
-        <TerminalApp
-          onOpenApp={(target) => {
-            if (typeof window !== "undefined" && window.innerWidth < 768) {
-              setMobileApp(target);
-            } else {
-              focusWindow(target);
+        <SystemsFinderApp
+          data={localeData}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={(projectId) => {
+            setSelectedProjectId(projectId);
+            if (typeof window !== "undefined") {
+              const proj = projects.find((p) => p.id === projectId);
+              if (proj) {
+                const num = proj.code.replace("SYS-", "").toLowerCase();
+                try {
+                  const url = new URL(window.location.href);
+                  window.history.replaceState(
+                    null,
+                    "",
+                    `${url.pathname}${url.search}#systems/${num}`
+                  );
+                } catch {
+                  // Ignore
+                }
+              }
             }
           }}
-          onCycleWallpaper={cycleWallpaper}
         />
       );
     }
-    if (id === "experience") return <ExperienceLedgerApp />;
-    return <ContactMailApp onCopyEmail={handleCopyEmail} copied={copied} />;
+    if (id === "terminal") {
+      return (
+        <TerminalApp
+          data={localeData}
+          lang={lang}
+          wallpaperName={wallpaper.name}
+          onOpenApp={openTargetApp}
+          onOpenProject={openProjectTarget}
+          onCycleWallpaper={cycleWallpaper}
+          onSetWallpaper={setWallpaperById}
+          onSetSfx={handleSetSfx}
+          onSetLang={(l) => applyLanguage(l)}
+          onTileWindows={tileWindows}
+          onResetDesktop={resetDesktop}
+          onShadeWindow={toggleShade}
+          onCloseWindow={closeWindow}
+          getWindowSummary={getWindowSummary}
+        />
+      );
+    }
+    if (id === "experience") {
+      return <ExperienceLedgerApp data={localeData} />;
+    }
+    return (
+      <ContactMailApp
+        data={localeData}
+        onCopyEmail={handleCopyEmail}
+        copied={copied}
+      />
+    );
   };
+
+  // Mobile Archival Identity Card heading tag:
+  // On mobile home (or SSR), renders <h1>; on desktop live DOM switches to <h2> so live DOM has strictly one <h1>.
+  const MobileCardHeading = isMobileViewport === false ? "h2" : "h1";
 
   return (
     <div
@@ -364,7 +1213,7 @@ export default function SergioOS() {
       {/* TOP CLASSIC ARCHIVAL MENUBAR */}
       <header
         data-os-menu
-        className="h-7 px-3 bg-[#FAF8F3] border-b border-[#1C1B18] flex items-center justify-between text-[12px] text-[#1C1B18] relative z-50"
+        className="h-7 px-2.5 sm:px-3 bg-[#FAF8F3] border-b border-[#1C1B18] flex items-center justify-between text-[12px] text-[#1C1B18] relative z-50"
       >
         <div className="flex items-center gap-1">
           <button
@@ -381,6 +1230,8 @@ export default function SergioOS() {
             <div className="relative">
               <button
                 type="button"
+                aria-expanded={openMenu === "file"}
+                aria-haspopup="menu"
                 onClick={() => {
                   playClick(700);
                   setOpenMenu(openMenu === "file" ? null : "file");
@@ -391,41 +1242,65 @@ export default function SergioOS() {
                     : "hover:bg-[#1C1B18]/10"
                 }`}
               >
-                File
+                {ui.menu.file}
               </button>
               {openMenu === "file" && (
-                <div className="absolute left-0 top-full mt-px w-48 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50">
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                >
                   <button
                     type="button"
-                    onClick={resetDesktop}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setQuickQuery("");
+                      setQuickSelectedIdx(0);
+                      setQuickLaunchOpen(true);
+                    }}
+                    className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                   >
-                    Reset Desktop Layout
-                  </button>
-                  <button
-                    type="button"
-                    onClick={tileWindows}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    Tile Open Windows
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeAllWindows}
-                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
-                  >
-                    Close All Windows
+                    <span>{ui.menu.quickLaunch}</span>
+                    <span style={monoStyle} className="text-[10px] opacity-65">
+                      ⌘K
+                    </span>
                   </button>
                   <div className="my-1 border-t border-[#1C1B18]/15" />
                   <button
                     type="button"
+                    role="menuitem"
+                    onClick={resetDesktop}
+                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                  >
+                    {ui.menu.resetLayout}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={tileWindows}
+                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                  >
+                    {ui.menu.tileWindows}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={closeAllWindows}
+                    className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                  >
+                    {ui.menu.closeAll}
+                  </button>
+                  <div className="my-1 border-t border-[#1C1B18]/15" />
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       handleCopyEmail();
                       setOpenMenu(null);
                     }}
                     className="w-full px-3 py-1.5 text-left text-xs hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                   >
-                    Copy Email Address
+                    {ui.menu.copyEmail}
                   </button>
                 </div>
               )}
@@ -434,6 +1309,8 @@ export default function SergioOS() {
             <div className="relative">
               <button
                 type="button"
+                aria-expanded={openMenu === "view"}
+                aria-haspopup="menu"
                 onClick={() => {
                   playClick(700);
                   setOpenMenu(openMenu === "view" ? null : "view");
@@ -444,20 +1321,24 @@ export default function SergioOS() {
                     : "hover:bg-[#1C1B18]/10"
                 }`}
               >
-                View
+                {ui.menu.view}
               </button>
               {openMenu === "view" && (
-                <div className="absolute left-0 top-full mt-px w-48 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50">
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-px w-52 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                >
                   <div
                     style={monoStyle}
                     className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
                   >
-                    Surface Texture
+                    {ui.menu.surfaceTexture}
                   </div>
                   {WALLPAPERS.map((wp, idx) => (
                     <button
                       key={wp.id}
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         playClick(820);
                         setWallpaperIdx(idx);
@@ -472,6 +1353,7 @@ export default function SergioOS() {
                   <div className="my-1 border-t border-[#1C1B18]/15" />
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       playClick(760);
                       setShowNote((s) => !s);
@@ -479,9 +1361,34 @@ export default function SergioOS() {
                     }}
                     className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                   >
-                    <span>Desktop Sticky Note</span>
+                    <span>{ui.menu.stickyNote}</span>
                     {showNote && <span>✓</span>}
                   </button>
+                  <div className="my-1 border-t border-[#1C1B18]/15" />
+                  <div
+                    style={monoStyle}
+                    className="px-3 py-1 text-[9.5px] uppercase tracking-wider text-[#757166]"
+                  >
+                    {ui.menu.language}
+                  </div>
+                  {[
+                    { id: "en", label: "English (EN)" },
+                    { id: "es", label: "Español (ES)" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        applyLanguage(item.id);
+                        setOpenMenu(null);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
+                    >
+                      <span>{item.label}</span>
+                      {lang === item.id && <span>✓</span>}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -489,6 +1396,8 @@ export default function SergioOS() {
             <div className="relative">
               <button
                 type="button"
+                aria-expanded={openMenu === "apps"}
+                aria-haspopup="menu"
                 onClick={() => {
                   playClick(700);
                   setOpenMenu(openMenu === "apps" ? null : "apps");
@@ -499,14 +1408,18 @@ export default function SergioOS() {
                     : "hover:bg-[#1C1B18]/10"
                 }`}
               >
-                Apps
+                {ui.menu.apps}
               </button>
               {openMenu === "apps" && (
-                <div className="absolute left-0 top-full mt-px w-44 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50">
-                  {APPS.map((a) => (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-px w-48 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] py-1 z-50"
+                >
+                  {apps.map((a) => (
                     <button
                       key={a.id}
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         focusWindow(a.id);
                         setOpenMenu(null);
@@ -514,7 +1427,11 @@ export default function SergioOS() {
                       className="w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-[#1C1B18] hover:text-[#FAF8F3] cursor-pointer"
                     >
                       <span>{a.label}</span>
-                      {windows[a.id].open && <span className="text-[10px]">●</span>}
+                      {windows[a.id].open && (
+                        <span className="text-[10px]">
+                          {windows[a.id].minimized ? "○" : "●"}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -524,29 +1441,76 @@ export default function SergioOS() {
         </div>
 
         {/* Right Menubar Tray */}
-        <div style={monoStyle} className="flex items-center gap-3 text-[11px]">
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[#C24E27] font-medium">
+        <div style={monoStyle} className="flex items-center gap-2 sm:gap-2.5 text-[11px]">
+          <span className="hidden lg:inline-flex items-center gap-1.5 text-[#C24E27] font-medium">
             <span className="w-1.5 h-1.5 bg-[#C24E27]" />
-            <span>{PROFILE.statusBadge}</span>
+            <span>{profile.statusBadge}</span>
           </span>
+
+          {/* Quick Launch trigger */}
           <button
             type="button"
             onClick={() => {
-              const next = !sfx;
-              setSfx(next);
-              if (next) playClick(880, true);
+              playClick(800);
+              setOpenMenu(null);
+              setQuickQuery("");
+              setQuickSelectedIdx(0);
+              setQuickLaunchOpen(true);
             }}
-            aria-label={sfx ? "Mute OS click sound" : "Enable OS click sound"}
+            aria-label="Open Quick Launch (Cmd/Ctrl+K)"
+            className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#1C1B18]/30 bg-[#EFECE3] text-[10px] text-[#1C1B18] hover:border-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+          >
+            <Search size={10} />
+            <span>⌘K</span>
+          </button>
+
+          {/* Bilingual EN | ES Switcher */}
+          <div
+            role="group"
+            aria-label={ui.menu.language}
+            className="inline-flex items-center border border-[#1C1B18] text-[10px] leading-none"
+          >
+            <button
+              type="button"
+              onClick={() => applyLanguage("en")}
+              aria-pressed={lang === "en"}
+              className={`px-1.5 py-0.5 cursor-pointer transition-colors ${
+                lang === "en"
+                  ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
+                  : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => applyLanguage("es")}
+              aria-pressed={lang === "es"}
+              className={`px-1.5 py-0.5 border-l border-[#1C1B18] cursor-pointer transition-colors ${
+                lang === "es"
+                  ? "bg-[#1C1B18] text-[#FAF8F3] font-semibold"
+                  : "bg-[#FAF8F3] text-[#1C1B18] hover:bg-[#EFECE3]"
+              }`}
+            >
+              ES
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSetSfx(!sfx)}
+            aria-label={sfx ? ui.menu.muteSfx : ui.menu.enableSfx}
             className="p-0.5 hover:bg-[#1C1B18]/10 cursor-pointer"
           >
             {sfx ? <Volume2 size={13} /> : <VolumeX size={13} />}
           </button>
-          <span className="text-[#1C1B18]">{clock}</span>
+          <span className="text-[#1C1B18] hidden sm:inline">{clock}</span>
         </div>
       </header>
 
       {/* DESKTOP WORKSPACE (md+) */}
       <main
+        aria-label="SergioOS Desktop Workspace"
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) setSelectedIcon(null);
         }}
@@ -559,19 +1523,30 @@ export default function SergioOS() {
             wallpaper.dark ? "text-[#FAF8F3]/25" : "text-[#1C1B18]/30"
           }`}
         >
-          SERGIO SANCHEZ · MADRID · REV 2026
+          SERGIO SÁNCHEZ · MADRID · REV 2026
         </div>
 
-        {/* Classic Butter-Yellow Desktop Sticky Note */}
+        {/* Classic Butter-Yellow Draggable Desktop Sticky Note (positioned below Terminal) */}
         {showNote && (
-          <aside className="absolute left-10 bottom-6 w-[245px] bg-[#F5E9AA] border border-[#1C1B18]/75 shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18] z-10">
-            <div className="h-5 px-2 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex items-center justify-between">
-              <span style={monoStyle} className="text-[9px] uppercase tracking-wider text-[#5A5226]">
-                NOTE.TXT
+          <aside
+            aria-label={ui.note.title}
+            style={{ left: notePos.x, top: notePos.y, width: NOTE_WIDTH }}
+            className="absolute bg-[#F5E9AA] border border-[#1C1B18]/80 shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18] z-10"
+          >
+            <div
+              onPointerDown={startDragNote}
+              title={ui.note.dragHint}
+              className="h-5 px-2 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex items-center justify-between cursor-grab active:cursor-grabbing"
+            >
+              <span
+                style={monoStyle}
+                className="text-[9px] uppercase tracking-wider text-[#5A5226]"
+              >
+                {ui.note.title}
               </span>
               <button
                 type="button"
-                aria-label="Hide sticky note"
+                aria-label={ui.note.hide}
                 onClick={() => {
                   playClick(520);
                   setShowNote(false);
@@ -581,23 +1556,42 @@ export default function SergioOS() {
                 ×
               </button>
             </div>
-            <div className="p-3.5 text-[12px] leading-[1.55] space-y-2">
-              <p className="font-medium">Welcome to SergioOS.</p>
+            <div className="p-3 text-[11.5px] leading-[1.52] space-y-1.5 select-text">
+              <p className="font-semibold">{ui.note.heading}</p>
               <p className="text-[#3C371C]">
-                Click any icon on the right, drag windows, or run{" "}
-                <code style={monoStyle} className="text-[11px] bg-black/10 px-1">
+                {ui.note.bodyBefore}{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick(800);
+                    setQuickQuery("");
+                    setQuickSelectedIdx(0);
+                    setQuickLaunchOpen(true);
+                  }}
+                  style={monoStyle}
+                  className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
+                >
+                  ⌘K
+                </button>{" "}
+                {ui.note.bodyMid}{" "}
+                <button
+                  type="button"
+                  onClick={() => focusWindow("systems")}
+                  style={monoStyle}
+                  className="text-[10.5px] bg-black/10 hover:bg-[#1C1B18] hover:text-[#F5E9AA] px-1 transition-colors cursor-pointer"
+                >
                   open systems
-                </code>{" "}
-                in Terminal.
+                </button>{" "}
+                {ui.note.bodyAfter}
               </p>
               <button
                 type="button"
                 onClick={handleCopyEmail}
                 style={monoStyle}
-                className="inline-flex items-center gap-1.5 pt-1 text-[10.5px] font-medium underline underline-offset-2 text-[#1C1B18] hover:text-[#C24E27] cursor-pointer"
+                className="inline-flex items-center gap-1.5 pt-0.5 text-[10.5px] font-medium underline underline-offset-2 text-[#1C1B18] hover:text-[#C24E27] cursor-pointer"
               >
                 {copied ? <Check size={11} /> : <Copy size={11} />}
-                <span>{copied ? "Email copied!" : "Copy my email"}</span>
+                <span>{copied ? ui.note.copiedCta : ui.note.copyCta}</span>
               </button>
             </div>
           </aside>
@@ -605,7 +1599,7 @@ export default function SergioOS() {
 
         {/* Right-Edge Column of Bespoke Hand-Crafted Desktop Icons */}
         <div className="absolute right-5 top-5 flex flex-col gap-4 z-10">
-          {APPS.map((app) => {
+          {apps.map((app) => {
             const Icon = app.Icon;
             const isSel = selectedIcon === app.id;
             return (
@@ -613,7 +1607,7 @@ export default function SergioOS() {
                 key={app.id}
                 type="button"
                 onClick={() => focusWindow(app.id)}
-                className="group flex flex-col items-center gap-1 w-[84px] cursor-pointer focus-visible:outline-none"
+                className="group flex flex-col items-center gap-1 w-[84px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C24E27]"
               >
                 <span className="transition-transform duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0">
                   <Icon className="w-11 h-11" />
@@ -635,11 +1629,11 @@ export default function SergioOS() {
           })}
         </div>
 
-        {/* Classic Archival Draggable Windows */}
-        {APPS.map((app) => {
+        {/* Classic Archival Draggable & Resizable Windows (mounted with hidden for static SEO) */}
+        {apps.map((app) => {
           const win = windows[app.id];
-          if (!win.open) return null;
-          const isActive = focusedId === app.id;
+          const isVisible = win.open && !win.minimized;
+          const isActive = focusedId === app.id && isVisible;
 
           const frameStyle = win.maximized
             ? {
@@ -653,28 +1647,39 @@ export default function SergioOS() {
                 left: win.x,
                 top: win.y,
                 width: win.w,
-                height: win.h,
+                height: win.shaded ? 32 : win.h,
                 zIndex: win.z,
               };
 
           return (
             <section
               key={app.id}
+              role="dialog"
+              aria-label={app.title}
+              aria-hidden={!isVisible}
+              hidden={!isVisible}
               onPointerDown={() => {
                 if (focusedId !== app.id) focusWindow(app.id);
               }}
               style={frameStyle}
-              className={`absolute flex flex-col bg-[#FAF8F3] border transition-shadow ${
+              className={`absolute ${
+                isVisible ? "flex" : "hidden"
+              } flex-col bg-[#FAF8F3] border transition-shadow ${
                 isActive
                   ? "border-[#1C1B18] shadow-[5px_5px_0px_rgba(28,27,24,0.20)]"
                   : "border-[#1C1B18]/65 shadow-[2px_2px_0px_rgba(28,27,24,0.09)]"
               }`}
             >
+              {/* Classic System 7 Titlebar */}
               <div
-                onPointerDown={(e) => startDrag(app.id, e)}
-                onDoubleClick={() => toggleMaximize(app.id)}
-                className={`h-8 px-2.5 border-b border-[#1C1B18] flex items-center justify-between gap-2 shrink-0 select-none ${
-                  win.maximized ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+                onPointerDown={(e) => startDragWindow(app.id, e)}
+                onDoubleClick={() => toggleShade(app.id)}
+                className={`h-8 px-2.5 ${
+                  win.shaded ? "" : "border-b border-[#1C1B18]"
+                } flex items-center justify-between gap-2 shrink-0 select-none ${
+                  win.maximized
+                    ? "cursor-default"
+                    : "cursor-grab active:cursor-grabbing"
                 } ${isActive ? "bg-[#F3F0E7]" : "bg-[#E7E3D9]"}`}
                 style={
                   isActive
@@ -690,7 +1695,7 @@ export default function SergioOS() {
               >
                 <button
                   type="button"
-                  aria-label={`Close ${app.title}`}
+                  aria-label={`${ui.window.close} ${app.title}`}
                   onClick={() => closeWindow(app.id)}
                   className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] hover:border-[#C24E27] transition-colors cursor-pointer shrink-0"
                 >
@@ -708,42 +1713,92 @@ export default function SergioOS() {
                   {app.title}
                 </span>
 
-                <button
-                  type="button"
-                  aria-label={win.maximized ? `Restore ${app.title}` : `Maximize ${app.title}`}
-                  onClick={() => toggleMaximize(app.id)}
-                  className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer shrink-0"
-                >
-                  <span className="w-2 h-2 border border-current block" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={
+                      win.shaded
+                        ? `${ui.window.unshade} ${app.title}`
+                        : `${ui.window.shade} ${app.title}`
+                    }
+                    title={win.shaded ? ui.window.unshade : ui.window.shade}
+                    onClick={() => toggleShade(app.id)}
+                    className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    {win.shaded ? "+" : "–"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={
+                      win.maximized
+                        ? `${ui.window.restore} ${app.title}`
+                        : `${ui.window.maximize} ${app.title}`
+                    }
+                    onClick={() => toggleMaximize(app.id)}
+                    className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    <span className="w-2 h-2 border border-current block" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex-1 overflow-hidden select-text">
-                {renderApp(app.id)}
+              {/* Window Body (mounted with hidden when shaded so DOM stays intact) */}
+              <div
+                hidden={win.shaded}
+                className={`flex-1 overflow-hidden select-text ${
+                  win.shaded ? "hidden" : "block"
+                }`}
+              >
+                {renderApp(app.id, "desktop")}
               </div>
+
+              {/* Classic System 7 Size Box (Bottom-Right Resize Handle) */}
+              {!win.maximized && !win.shaded && (
+                <button
+                  type="button"
+                  aria-label={`${ui.window.resize} ${app.title}`}
+                  onPointerDown={(e) => startResizeWindow(app.id, e)}
+                  className="absolute bottom-0 right-0 w-3.5 h-3.5 cursor-nwse-resize z-20 flex items-end justify-end p-[2px] bg-[#EFECE3]/90 border-t border-l border-[#1C1B18]/35 hover:bg-[#1C1B18] group"
+                >
+                  <svg
+                    viewBox="0 0 10 10"
+                    className="w-2.5 h-2.5 text-[#1C1B18]/70 group-hover:text-[#FAF8F3]"
+                    aria-hidden="true"
+                  >
+                    <line x1="2" y1="9" x2="9" y2="2" stroke="currentColor" strokeWidth="1.2" />
+                    <line x1="5" y1="9" x2="9" y2="5" stroke="currentColor" strokeWidth="1.2" />
+                    <line x1="8" y1="9" x2="9" y2="8" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                </button>
+              )}
             </section>
           );
         })}
 
         {/* Crisp Archival Platinum Taskbar Dock */}
         <nav
-          aria-label="Application dock"
+          aria-label={ui.window.dockAria}
           className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40"
         >
           <div className="flex items-center gap-1 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
-            {APPS.map((app) => {
+            {apps.map((app) => {
               const Icon = app.Icon;
-              const isOpen = windows[app.id].open;
-              const isAct = focusedId === app.id && isOpen;
+              const win = windows[app.id];
+              const isOpen = win.open;
+              const isMin = win.minimized;
+              const isAct = focusedId === app.id && isOpen && !isMin;
               return (
                 <button
                   key={app.id}
                   type="button"
-                  onClick={() => focusWindow(app.id)}
+                  onClick={() => handleDockClick(app.id)}
                   title={app.title}
+                  aria-pressed={isAct}
                   className={`relative px-2.5 py-1.5 flex items-center gap-2 text-xs transition-colors cursor-pointer ${
                     isAct
                       ? "bg-[#1C1B18] text-[#FAF8F3]"
+                      : isMin
+                      ? "text-[#1C1B18]/70 bg-[#EFECE3]/70 hover:bg-[#EAE6DC]"
                       : "text-[#1C1B18] hover:bg-[#EAE6DC]"
                   }`}
                 >
@@ -752,7 +1807,13 @@ export default function SergioOS() {
                     {app.label}
                   </span>
                   {isOpen && !isAct && (
-                    <span className="w-1.5 h-1.5 bg-[#C24E27] shrink-0" />
+                    <span
+                      className={`w-1.5 h-1.5 shrink-0 ${
+                        isMin
+                          ? "border border-[#C24E27] bg-transparent"
+                          : "bg-[#C24E27]"
+                      }`}
+                    />
                   )}
                 </button>
               );
@@ -761,12 +1822,12 @@ export default function SergioOS() {
         </nav>
       </main>
 
-      {/* COHESIVE MOBILE ARCHIVAL OS (<md) */}
-      <div className="md:hidden min-h-[calc(100dvh-1.75rem)] pb-6">
+      {/* COHESIVE MOBILE ARCHIVAL OS (<md, 390×844) */}
+      <div className="md:hidden min-h-[calc(100dvh-1.75rem)] pb-16">
         {mobileApp ? (
-          <div className="h-[calc(100dvh-3.5rem)] m-3 flex flex-col bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
+          <div className="h-[calc(100dvh-5.5rem)] m-1.5 flex flex-col bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)]">
             <div
-              className="h-9 px-2.5 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2 shrink-0"
+              className="h-10 px-2 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2 shrink-0"
               style={{
                 backgroundImage:
                   "repeating-linear-gradient(to bottom, rgba(28,27,24,0.18) 0px, rgba(28,27,24,0.18) 1px, transparent 1px, transparent 3px)",
@@ -782,93 +1843,430 @@ export default function SergioOS() {
                   setMobileApp(null);
                 }}
                 style={monoStyle}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] font-medium text-[#1C1B18] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] font-medium text-[#1C1B18] cursor-pointer"
               >
-                <ArrowLeft size={11} />
-                <span>Desktop</span>
+                <ArrowLeft size={12} />
+                <span>{ui.mobile.desktopBack}</span>
               </button>
               <span
                 style={monoStyle}
                 className="px-2.5 py-0.5 bg-[#FAF8F3] text-[11px] font-medium text-[#1C1B18] truncate"
               >
-                {APPS.find((a) => a.id === mobileApp)?.label}
+                {apps.find((a) => a.id === mobileApp)?.label}
               </span>
-              <span className="w-10" />
+              <button
+                type="button"
+                onClick={() => {
+                  playClick(800);
+                  setQuickQuery("");
+                  setQuickSelectedIdx(0);
+                  setQuickLaunchOpen(true);
+                }}
+                aria-label="Quick Launch"
+                style={monoStyle}
+                className="inline-flex items-center gap-1 px-2 py-1.5 bg-[#FAF8F3] border border-[#1C1B18] text-[10.5px] text-[#1C1B18] cursor-pointer"
+              >
+                <Search size={11} />
+              </button>
             </div>
             <div className="flex-1 overflow-hidden select-text">
-              {renderApp(mobileApp)}
+              {renderApp(mobileApp, "mobile")}
             </div>
           </div>
         ) : (
-          <div className="p-4 space-y-4">
-            <div className="bg-[#F5E9AA] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18]">
-              <div className="px-3 py-1.5 bg-[#E9DA8C] border-b border-[#1C1B18]/35 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span style={monoStyle} className="text-[9.5px] uppercase tracking-wider text-[#5A5226]">
-                  SERGIO SANCHEZ · MADRID
+          <div className="p-3 space-y-3">
+            {/* Archival Identity Card (<h1> + FIG.01 + Direct CTAs) */}
+            <section
+              aria-label="Profile overview"
+              className="bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.16)] text-[#1C1B18]"
+            >
+              <div className="px-3 py-1.5 bg-[#EFECE3] border-b border-[#1C1B18]/25 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span
+                  style={monoStyle}
+                  className="text-[9.5px] uppercase tracking-wider text-[#57544B]"
+                >
+                  {ui.mobile.headerTag}
                 </span>
-                <span style={monoStyle} className="text-[9.5px] text-[#C24E27] font-semibold">
-                  ■ OPEN TO ROLES
+                <span
+                  style={monoStyle}
+                  className="text-[9.5px] text-[#C24E27] font-semibold uppercase"
+                >
+                  ■ {profile.statusBadge}
                 </span>
               </div>
-              <div className="p-4 space-y-2">
-                <p className="text-sm font-semibold">
-                  Network Operations &amp; AI Systems Engineer
-                </p>
-                <p className="text-xs leading-relaxed text-[#3C371C]">
-                  Tap any application below to explore my dossier, self-hosted
-                  AI systems, Cisco IOS background, or run live commands in the
-                  Terminal.
-                </p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              {APPS.map((app) => {
+              <div className="p-3.5 space-y-3">
+                <div className="flex items-start gap-3">
+                  <figure className="shrink-0 w-[62px]">
+                    <div className="p-1 bg-white border border-[#1C1B18]/30 shadow-[2px_2px_0px_rgba(28,27,24,0.1)]">
+                      <Image
+                        src="/profile.webp"
+                        alt={profile.shortName}
+                        width={62}
+                        height={82}
+                        preload
+                        className="w-full aspect-[3/4] object-cover object-top"
+                      />
+                    </div>
+                    <figcaption
+                      style={monoStyle}
+                      className="mt-1 text-[8.5px] uppercase tracking-wider text-[#757166] text-center"
+                    >
+                      FIG.01
+                    </figcaption>
+                  </figure>
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <MobileCardHeading
+                      style={serifStyle}
+                      className="text-[26px] leading-[1.06] tracking-[-0.015em] text-[#1C1B18]"
+                    >
+                      {ui.readme.headlinePre}{" "}
+                      <em className="italic text-[#C24E27]">
+                        {ui.readme.headlineItalic}
+                      </em>{" "}
+                      {ui.readme.headlinePost}
+                    </MobileCardHeading>
+                    <p className="text-[11.5px] leading-snug text-[#45423B]">
+                      {ui.mobile.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Primary Conversion Row */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openTargetApp("systems")}
+                    className="min-h-[42px] px-3 py-2 bg-[#1C1B18] text-[#FAF8F3] text-xs font-medium hover:bg-[#C24E27] transition-colors cursor-pointer"
+                  >
+                    {ui.mobile.primaryCta}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openTargetApp("readme")}
+                    className="min-h-[42px] px-3 py-2 bg-[#EFECE3] border border-[#1C1B18] text-[#1C1B18] text-xs font-medium cursor-pointer"
+                  >
+                    {ui.mobile.secondaryCta}
+                  </button>
+                </div>
+
+                {/* Contact & External Links Strip (GitHub conditional) */}
+                <div
+                  style={monoStyle}
+                  className={`grid gap-2 text-[11px] ${
+                    profile.github ? "grid-cols-3" : "grid-cols-2"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18] cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={12} className="text-[#C24E27]" />
+                        <span className="text-[#C24E27]">{ui.readme.copied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={12} />
+                        <span>{ui.readme.copyEmail}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href={profile.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
+                  >
+                    <span>LinkedIn</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+
+                  {profile.github ? (
+                    <a
+                      href={profile.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 border border-[#1C1B18]/25 bg-[#FAF8F3] text-[#1C1B18]"
+                    >
+                      <span>GitHub</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+
+            {/* Symmetric Mobile App Grid (4 core 2×2 + full-width Mail Dispatch) */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {apps.map((app) => {
                 const Icon = app.Icon;
+                const isWide = app.id === "contact";
                 return (
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => {
-                      playClick(760);
-                      setMobileApp(app.id);
-                    }}
-                    className="p-4 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex flex-col items-start gap-2.5 text-left transition-all cursor-pointer"
+                    onClick={() => openTargetApp(app.id)}
+                    className={`${
+                      isWide
+                        ? "col-span-2 flex-row items-center justify-between py-3 px-3.5"
+                        : "flex-col items-start min-h-[90px] p-3.5"
+                    } bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.14)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex gap-2.5 text-left transition-all cursor-pointer`}
                   >
-                    <Icon className="w-10 h-10" />
-                    <div>
-                      <div style={monoStyle} className="text-xs font-semibold text-[#1C1B18]">
-                        {app.label}
-                      </div>
-                      <div className="text-[11px] text-[#6B675D]">
-                        {app.title.split("—")[1]?.trim()}
+                    <div
+                      className={`flex ${
+                        isWide ? "items-center gap-3" : "flex-col items-start gap-2"
+                      }`}
+                    >
+                      <Icon className={isWide ? "w-8 h-8 shrink-0" : "w-9 h-9"} />
+                      <div>
+                        <div
+                          style={monoStyle}
+                          className="text-xs font-semibold text-[#1C1B18]"
+                        >
+                          {app.label}
+                        </div>
+                        <div className="text-[11px] text-[#6B675D]">
+                          {isWide ? ui.mobile.openMail : app.subtitle}
+                        </div>
                       </div>
                     </div>
+                    {isWide && (
+                      <span
+                        style={monoStyle}
+                        className="text-[10px] text-[#C24E27] font-semibold shrink-0"
+                      >
+                        →
+                      </span>
+                    )}
                   </button>
                 );
               })}
+            </div>
 
+            {/* Compact System Utility Bar */}
+            <div className="h-10 px-3 bg-[#EFECE3] border border-[#1C1B18] flex items-center justify-between gap-2 text-[11px]">
               <button
                 type="button"
                 onClick={cycleWallpaper}
-                className="p-4 bg-[#EFECE3] border border-[#1C1B18]/60 flex flex-col justify-between items-start text-left cursor-pointer"
+                style={monoStyle}
+                className="text-[#1C1B18] hover:text-[#C24E27] cursor-pointer truncate"
               >
-                <span style={monoStyle} className="text-[10px] uppercase tracking-wider text-[#757166]">
-                  Surface
-                </span>
-                <div>
-                  <div style={monoStyle} className="text-xs font-semibold text-[#1C1B18]">
-                    {wallpaper.name}
-                  </div>
-                  <div className="text-[11px] text-[#6B675D]">
-                    Tap to switch
-                  </div>
-                </div>
+                {ui.mobile.surfaceLabel}: <strong>{wallpaper.name}</strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick(800);
+                  setQuickQuery("");
+                  setQuickSelectedIdx(0);
+                  setQuickLaunchOpen(true);
+                }}
+                style={monoStyle}
+                className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/40 text-[10px] text-[#1C1B18] cursor-pointer shrink-0"
+              >
+                <Search size={10} />
+                <span>⌘K</span>
               </button>
             </div>
+
+            {/* Single-line collapsible micro-note */}
+            {showNote && (
+              <div className="px-3 py-2 bg-[#F5E9AA] border border-[#1C1B18]/65 flex items-center justify-between gap-2 text-[11px] text-[#3C371C]">
+                <span>{ui.mobile.tapHint}</span>
+                <button
+                  type="button"
+                  aria-label={ui.note.hide}
+                  onClick={() => setShowNote(false)}
+                  className="px-1 border border-[#1C1B18]/35 text-[10px] leading-none cursor-pointer shrink-0"
+                >
+                  ×
+                </button>
+              </div>
+            )}
           </div>
         )}
+
+        {/* Fixed Bottom Mobile Dock (1-tap app switching) */}
+        <nav
+          aria-label={ui.window.dockAria}
+          className="fixed bottom-0 inset-x-0 z-40 bg-[#EFECE3] border-t border-[#1C1B18] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-5 h-12">
+            {apps.map((app) => {
+              const Icon = app.Icon;
+              const isAct = mobileApp === app.id;
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => {
+                    playClick(760);
+                    setMobileApp(isAct ? null : app.id);
+                  }}
+                  aria-pressed={isAct}
+                  className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer border-r last:border-r-0 border-[#1C1B18]/15 ${
+                    isAct
+                      ? "bg-[#1C1B18] text-[#FAF8F3]"
+                      : "text-[#1C1B18] active:bg-[#E2DDD0]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span style={monoStyle} className="text-[9.5px] leading-none">
+                    {app.short}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
+
+      {/* QUICK LAUNCH COMMAND PALETTE (Cmd/Ctrl + K) */}
+      {quickLaunchOpen && (
+        <div
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setQuickLaunchOpen(false);
+          }}
+          className="fixed inset-0 z-[100] bg-[#1C1B18]/30 flex items-start justify-center pt-[12vh] px-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={ui.quickLaunch.title}
+            className="w-full max-w-lg bg-[#FAF8F3] border border-[#1C1B18] shadow-[6px_6px_0px_rgba(28,27,24,0.24)] overflow-hidden"
+          >
+            {/* System 7 Pinstripe Palette Header */}
+            <div
+              className="h-7 px-2.5 border-b border-[#1C1B18] bg-[#F3F0E7] flex items-center justify-between gap-2"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(to bottom, rgba(28,27,24,0.22) 0px, rgba(28,27,24,0.22) 1px, transparent 1px, transparent 3px)",
+                backgroundSize: "100% 16px",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+              }}
+            >
+              <button
+                type="button"
+                aria-label="Close Quick Launch"
+                onClick={() => setQuickLaunchOpen(false)}
+                className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#C24E27] hover:text-[#FAF8F3] cursor-pointer"
+              >
+                ×
+              </button>
+              <span
+                style={monoStyle}
+                className="px-2.5 py-0.5 bg-[#FAF8F3] text-[10.5px] font-medium text-[#1C1B18]"
+              >
+                {ui.quickLaunch.title}
+              </span>
+              <span className="w-4" />
+            </div>
+
+            {/* Search Input */}
+            <div className="px-3.5 py-2.5 border-b border-[#1C1B18]/20 bg-[#FAF8F3] flex items-center gap-2.5">
+              <Search size={14} className="text-[#757166] shrink-0" />
+              <input
+                ref={quickInputRef}
+                type="text"
+                value={quickQuery}
+                onChange={(e) => {
+                  setQuickQuery(e.target.value);
+                  setQuickSelectedIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setQuickSelectedIdx((i) =>
+                      quickLaunchItems.length
+                        ? (i + 1) % quickLaunchItems.length
+                        : 0
+                    );
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setQuickSelectedIdx((i) =>
+                      quickLaunchItems.length
+                        ? (i - 1 + quickLaunchItems.length) %
+                          quickLaunchItems.length
+                        : 0
+                    );
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    executeQuickLaunchItem(quickLaunchItems[quickSelectedIdx]);
+                  }
+                }}
+                placeholder={ui.quickLaunch.placeholder}
+                className="flex-1 bg-transparent outline-none text-xs text-[#1C1B18] placeholder:text-[#757166]"
+              />
+            </div>
+
+            {/* Filtered Results */}
+            <div className="max-h-72 overflow-y-auto divide-y divide-[#1C1B18]/10">
+              {quickLaunchItems.length === 0 ? (
+                <div
+                  style={monoStyle}
+                  className="px-4 py-6 text-center text-xs text-[#757166]"
+                >
+                  {ui.quickLaunch.empty}
+                </div>
+              ) : (
+                quickLaunchItems.map((item, idx) => {
+                  const active = idx === quickSelectedIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseEnter={() => setQuickSelectedIdx(idx)}
+                      onClick={() => executeQuickLaunchItem(item)}
+                      className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#1C1B18] text-[#FAF8F3]"
+                          : "text-[#1C1B18] hover:bg-[#EFECE3]"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium truncate">
+                          {item.label}
+                        </div>
+                        <div
+                          style={monoStyle}
+                          className={`text-[9.5px] uppercase tracking-wider ${
+                            active ? "text-[#E38D61]" : "text-[#757166]"
+                          }`}
+                        >
+                          {item.group}
+                        </div>
+                      </div>
+                      <span
+                        style={monoStyle}
+                        className={`text-[10.5px] shrink-0 ${
+                          active ? "text-[#FAF8F3]/80" : "text-[#757166]"
+                        }`}
+                      >
+                        {item.meta}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer Key Hint */}
+            <div
+              style={monoStyle}
+              className="h-6 px-3 border-t border-[#1C1B18]/20 bg-[#EFECE3] flex items-center justify-between text-[10px] text-[#6B675D]"
+            >
+              <span>{ui.quickLaunch.hint}</span>
+              <span>{quickLaunchItems.length}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

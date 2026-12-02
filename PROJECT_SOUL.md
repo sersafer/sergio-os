@@ -44,14 +44,15 @@ Cualquier agente de investigación o implementación **DEBE** respetar estas reg
 | Archivo | Responsabilidad |
 | :--- | :--- |
 | `DESIGN.md` | Contrato visual: paleta, tipografía y reglas de ventanas/iconos. |
-| `src/app/layout.js` | Fuentes Google (`IBM_Plex_Sans`, `IBM_Plex_Mono`, `Instrument_Serif`), SEO metadata, OpenGraph/Twitter, JSON-LD `Person` y favicon SVG inline. |
-| `src/app/page.js` | Punto de entrada; renderiza únicamente `<SergioOS />`. |
-| `src/app/globals.css` | Tailwind v4 `@theme inline` y estilos base. |
-| `src/data/portfolio.js` | Datos canónicos del perfil, habilidades (`SKILLS`, `SKILL_DOMAINS` con `summary`), experiencia (`JOURNEY`) y 4 proyectos (`PROJECTS`). |
-| `src/components/os/SergioOS.jsx` | Shell del OS: menubar, 4 wallpapers, sticky note, iconos de escritorio, gestor de ventanas arrastrables/maximizables, dock inferior, audio WebAudio y layout móvil (`<md`). |
-| `src/components/os/OSApps.jsx` | Las 5 aplicaciones internas: `ReadMeApp`, `SystemsFinderApp`, `TerminalApp`, `ExperienceLedgerApp`, `ContactMailApp`. |
+| `src/app/layout.js` | Fuentes Google (`IBM_Plex_Sans`, `IBM_Plex_Mono`, `Instrument_Serif`), SEO metadata, OpenGraph/Twitter, JSON-LD `@graph` (`ProfilePage` + `Person` + `ItemList`) y favicon SVG inline. |
+| `src/app/page.js` | Server Component que carga `getPortfolioData("en")`, pasa `initialData` a `<SergioOS />` y renderiza fallback `<noscript>`. |
+| `src/app/sitemap.js` / `robots.js` | Rutas de metadatos con `export const dynamic = "force-static"` que generan `out/sitemap.xml` y `out/robots.txt` en cada build. |
+| `src/app/globals.css` | Tailwind v4 `@theme inline`, regla `[hidden] { display: none !important; }`, animación de cursor de terminal y estilos base. |
+| `src/data/portfolio.js` | Datos canónicos bilingües `EN`/`ES` (`getPortfolioData(lang)`) con CV completo verificado (§5), idiomas/Cambridge C1, `ENGINEERING_STACK`, `SKILL_DOMAINS[].summary`, diagramas ASCII y naming oficial de `SYS-03`/`SYS-04`. |
+| `src/components/os/SergioOS.jsx` | Shell del OS: menubar con selector `EN|ES` y `⌘K`, 4 wallpapers, `NOTE.TXT` arrastrable bajo Terminal, iconos de escritorio, gestor de ventanas (arrastre, Size Box resize, WindowShade, Dock minimize/restore, `Esc`, paleta Quick Launch `Cmd/Ctrl+K`, persistencia `localStorage`, deep-linking `#hash`), montaje SEO `hidden` y portada móvil con `Archival Identity Card` + dock inferior. |
+| `src/components/os/OSApps.jsx` | Las 5 aplicaciones internas bilingües: `ReadMeApp` (`<h1>` controlado), `SystemsFinderApp` (tabpanels ARIA con `hidden` y selector horizontal móvil), `TerminalApp` (historial `↑/↓`, `Tab` autocomplete, cursor cobre y suite de comandos ampliada), `ExperienceLedgerApp` (6 pilares Correos Telecom, `SKILL_DOMAINS[].summary`, idiomas/C1 y toolchain), `ContactMailApp`. |
 | `src/components/os/OSIcons.jsx` | 6 iconos SVG artesanales (`SystemEmblem` + 5 iconos de apps). |
-| `public/` | `profile.webp` (38 KB), `og-image.png` (86 KB, **desactualizado** — pendiente Fase 3), `robots.txt`, `sitemap.xml`. |
+| `public/` | `profile.webp` (38 KB), `og-image.png` (86 KB, **desactualizado** — pendiente Bloque 2 / Fase 3). |
 
 ### 2.3 Las 5 Aplicaciones Actuales
 1. **`ReadMe.md — Dossier`** (`ReadMeApp`): Portada editorial con titular serif, bio, 3 acciones (`Browse Systems Folder`, `$ open terminal`, `Copy email`), retrato enmarcado (`FIG.01`), 4 datos clave y barra de estado.
@@ -146,7 +147,7 @@ Cuando pasemos a la fase de implementación, ejecutar en fases pequeñas y verif
 | Fase | Alcance | Criterio de Hecho (DoD) |
 | :--- | :--- | :--- |
 | **Fase 0 — Higiene y Base *(Completada)*** | Git inicializado (`main`, commit base + commit Paso 0); resueltos los bugs de SFX mute closure, `wallpaper` log, Finder status bar y `mailto:` subject; limpiados exports/campos muertos en `portfolio.js` (manteniendo `SKILL_DOMAINS[].summary`); eliminado `MotionProvider.jsx` y desinstalado `framer-motion`. | `npm run lint` y `npm run build` limpios; 0 bugs base pendientes (salvo `og-image.png` reservado para Fase 3). |
-| **Fase 1 — OS Core & Ergonomía** | Geometría inicial adaptativa al viewport (sin solapar `NOTE.TXT` ni el dock); resize de ventanas; minimize/WindowShade; `Escape` y `Cmd/Ctrl+K`; historial `↑/↓` y `Tab` en Terminal; deep-linking por URL; persistencia en `localStorage`; accesibilidad ARIA + SEO DOM + mejora de portada móvil (`<h1>` + foto). | Probado en desktop (`1440px`, `1280×720`, `1024px`) y móvil (`390px`), teclado funcional, sin solapamientos iniciales. |
+| **Fase 1 — OS Core, i18n, SEO y Móvil *(Completada — Bloque 1)*** | Reestructuración bilingüe EN/ES en `portfolio.js` con CV completo (§5) y naming oficial `SYS-03`/`SYS-04`; selector `EN|ES` en Menubar (`localStorage` + `?lang=es`); geometría adaptativa sin solapamientos en `1280×720` y `1440×900` con `NOTE.TXT` arrastrable bajo Terminal; `Size Box` resize, `WindowShade`, Dock minimize/restore, `Esc`, paleta `Quick Launch (Cmd/Ctrl+K)`, persistencia `localStorage`, deep-linking `#hash` y Terminal avanzada (`↑/↓`, `Tab`, `neofetch`, `cat systems/01..04`, `man sergio`, `spec sdd`, control de ventanas); SEO estático (`page.js` Server Component, montaje `hidden` sin cloaking, `<h1>` único, JSON-LD `@graph`, `sitemap.js`/`robots.js` `force-static`); y rediseño móvil (`<md`, `Archival Identity Card` + `FIG.01` + dock inferior). | `npm run lint` y `npm run build` limpios; `out/index.html`, `out/sitemap.xml` y `out/robots.txt` verificados; listo para revisión visual antes del Bloque 2. |
 | **Fase 2 — Artefactos Profesionales** | Implementar los artefactos seleccionados tras la investigación (diagramas SVG de arquitectura en `Systems`, casos de estudio estructurados, visor/descarga de CV imprimible, modo Quick Reader, y 1–2 desk accessories emblemáticos). | Cumplimiento 100% `DESIGN.md`; cada proyecto privado demuestra profundidad técnica visual. |
 | **Fase 3 — Pulido de Marca y Lanzamiento** | Nuevo `public/og-image.png` coherente con SergioOS; revisión de copy bilingüe o inglés pulido; auditoría de rendimiento/Lighthouse y metadatos finales (`sitemap.xml`, JSON-LD). | Preview social impecable, static export verificado en `out/`, cero regresiones visuales. |
 
