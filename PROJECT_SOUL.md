@@ -157,3 +157,96 @@ Antes de dar por terminada cualquier PR o tarea de implementación:
 3. Ejecutar `npm run lint` y `npm run build` y confirmar salida sin errores.
 4. Verificar visualmente tanto Desktop (`1280×720` y `1440×900`) como Mobile (`390×844`).
 5. Mantener `PROJECT_SOUL.md` actualizado si cambia el inventario de apps, artefactos o decisiones de arquitectura.
+
+---
+
+## 5. Fuente Canónica del CV Completo (Datos Verificados)
+
+> Extraído del CV oficial adjuntado por Sergio. **Privacidad:** el número de teléfono personal aparece en el PDF privado pero **NO debe publicarse en el sitio web ni en el repositorio** salvo autorización explícita.
+
+### 5.1 Perfil y Filosofía de Ingeniería
+- **Nombre completo:** Sergio Sánchez Fernández
+- **Contacto público:** `sergio.snchez.fdez@gmail.com` · `https://sersafer.vercel.app` · `https://www.linkedin.com/in/sergiosafer`
+- **Posicionamiento:** Estudiante en la recta final de Ingeniería de Telecomunicaciones (especialidad en Telemática, URJC) con experiencia en operativa técnica de infraestructura de red, auditoría de datos y automatización con scripting y flujos asistidos por IA. Diseña y mantiene arquitecturas propias de agentes autónomos auto-alojados en Linux (persistencia de estado, *tool calling*, conectividad multi-canal) y desarrolla su TFG en **Spec-Driven Development (SDD)** con agentes de IA.
+- **Filosofía personal:** *"Entiendo la ingeniería como la capacidad de resolver problemas de forma colaborativa y eficiente, conectando redes, sistemas y código."*
+
+### 5.2 Experiencia Laboral (Detalle Completo — Títulos Oficiales de la Web)
+1. **Network Operations Engineer (Intern) — Correos Telecom, S.A.** (`06/2026 – present`, Madrid) *(título oficial confirmado por Sergio: mantener versión web con `(Intern)`)*
+   - **Infraestructura Cisco:** Desarrollo y despliegue de scripts sobre Cisco IOS para parametrización, mantenimiento y optimización de tareas en routers de red.
+   - **Operaciones y Ticketing:** Diagnóstico y resolución de incidencias de red mediante la plataforma **POST**, analizando rendimiento de enlaces y aplicando medidas correctivas para asegurar continuidad de servicio.
+   - **Auditoría y aprovisionamiento:** Auditorías técnicas periódicas cotejando configuración real del equipamiento con sistemas de gestión, corrigiendo discrepancias en inventario y aprovisionamiento de servicios.
+   - **Automatización de datos (Airtable + IA):** Scripts y flujos automatizados con apoyo de IA para depurar bases de datos operativas, corregir registros y agilizar consultas internas.
+   - **Ciberseguridad preventiva:** Monitorización básica de logs de eventos para detectar anomalías, revisión periódica de privilegios de usuario y verificación de cumplimiento de políticas de seguridad.
+   - **Documentación técnica:** Elaboración y mantenimiento continuo de esquemas de red, guías metodológicas para el equipo e informes de estado del servicio.
+2. **Operations Coordinator — Action Live Madrid** (`08/2023 – 06/2026`, Madrid / Navalcarnero) *(título oficial confirmado por Sergio: mantener versión web `Operations Coordinator`)*
+   - Dinamización y seguridad de actividades en entornos de ocio experiencial (eventos, grupos escolares, empresas).
+   - Gestión de grupos y coordinación con equipo de monitores y supervisores.
+   - Adaptación de actividades a distintos perfiles (niños, adolescentes, adultos) y resolución de incidencias en tiempo real.
+
+### 5.3 Formación, Idiomas y Certificaciones *(faltan actualmente en `portfolio.js`)*
+- **Educación:** Grado en Ingeniería de Telecomunicaciones con especialidad en Telemática — **Universidad Rey Juan Carlos (URJC)** (`2019 – present`).
+- **Idiomas:**
+  - **Español:** Nativo (100%).
+  - **Inglés:** Nivel avanzado / profesional (90%, certificado CEFR C1).
+- **Certificación:** **Cambridge English — Level 2 Certificate in ESOL International (First) - Grade A (CEFR Level C1)**, emitido en `06/2019`, ref. `B0144981`.
+
+### 5.4 Inventario Completo de Skills y Lenguajes del CV
+- **Lenguajes y tecnologías concretas:** `Python`, `TypeScript`, `React.js`, `Next.js`, `Tailwind CSS`, `Cisco IOS`, `Linux`, `C`, `C++`, `Go`, `SQL`, `MATLAB`, `Airtable`, `Vite 5`, `Vitest`, `React Testing Library`, `Vercel CI/CD`, `Google OR-Tools (CP-SAT)`, `openpyxl`, `Pillow`, `Hermes Agent`.
+- **Competencias de ingeniería:** Agentes de IA, Automatización, Spec-Driven Development (SDD), Scripting de bases de datos, Inteligencia artificial, Ciberseguridad, Desarrollo Full Stack, Ingeniería de Prompts, Ingeniería de Sistemas, Resolución de incidencias, Documentación técnica, Arquitectura de redes, Protocolos de comunicación, Sistemas distribuidos, Arquitectura cliente-servidor *(+ Primeros auxilios como formación complementaria)*.
+
+### 5.5 Detalles Técnicos Adicionales de Proyectos (para Casos de Estudio / Diagramas)
+- **`SYS-01` — Arquitectura Distribuida de Agente IA Multi-Canal (Self-Hosted):**
+  - Linux ARM64 (Hetzner Cloud), `Hermes Agent` (open-source), servicios en segundo plano, aislamiento de entorno, Gateway remoto como plano de control único para sesiones y memoria persistente.
+  - Orquestación agéntica (*tool calling*), enrutamiento mediante SDK y *skills* modulares.
+  - Servidor API con políticas CORS controladas para ingesta de contexto web en tiempo real desde extensión de **Microsoft Edge**.
+  - Sincronización multi-cliente entre app de escritorio local conectada al Gateway y bot de **Telegram** como respaldo móvil cuando el equipo local está desconectado.
+- **`SYS-02` — Agente Autónomo de Planificación de Turnos (LLM + OR-Tools CP-SAT):**
+  - VPS Linux (escritorio + Telegram), cuadrantes semanales automáticos para equipo de **10 personas** desde lenguaje natural.
+  - Arquitectura neuro-simbólica: LLM extrae/valida JSON (disponibilidades, festivos, vacaciones, turnos fijos) → solver **Google OR-Tools CP-SAT** elimina alucinaciones aritméticas.
+  - Optimización multiobjetivo: **restricciones duras** (cobertura, descansos, cierres consecutivos, elegibilidad y perfiles) + **>10 reglas blandas ponderadas** (rotaciones de fines de semana y cierres, balance horario mensual prorrateado, prioridad de horas extra/aperturas).
+  - Flujo *human-in-the-loop*: historial persistente, archivado automático por retención, edición quirúrgica de borradores con auditoría de conflictos sin recalcular turnos no afectados, exportación automática a **Excel (`.xlsx`)** e **imagen (`.png`)**.
+- **`SYS-03` — Local-First Grocery Routing PWA (`03_grocery_routing.pwa`, demo: `https://compristranquis.vercel.app`):**
+  - PWA Mobile-First inspirada en Mercadona: **+750 productos en 21 pasillos**, solo muestra zonas con artículos pendientes.
+  - Local-First (`window.localStorage`, latencia cero), motor de clasificación lingüística determinista con normalización y aprendizaje adaptativo, UX/UI con una mano, pruebas unitarias e integración E2E con **Vitest** y **React Testing Library**, despliegue con **Vercel CI/CD**.
+- **`SYS-04` — Gamified Pomodoro City Builder (`04_pomodoro_builder.app`, demo: `https://citypom.netlify.app`):**
+  - **Decisión editorial confirmada:** Mantener **solo en `Systems — Finder`** y excluirlo del `CV.pdf` imprimible.
+
+### 5.6 Decisiones Editoriales Confirmadas por Sergio
+- **Títulos laborales oficiales:** Mantener la versión web (`Network Operations Engineer (Intern)` y `Operations Coordinator`).
+- **Teléfono:** Mantenerlo **fuera** de la web pública y del CV público/imprimible.
+- **Visibilidad de `SYS-04`:** Solo en `Systems — Finder` (no en el `CV.pdf` imprimible).
+- **Naming oficial de `SYS-03` y `SYS-04`:**
+  - `SYS-03`: **Local-First Grocery Routing PWA** (`03_grocery_routing.pwa`), manteniendo URL `https://compristranquis.vercel.app`.
+  - `SYS-04`: **Gamified Pomodoro City Builder** (`04_pomodoro_builder.app`), manteniendo URL `https://citypom.netlify.app`.
+
+---
+
+## 6. Especificación Aprobada de Producto (Decisiones Cerradas)
+
+> Consenso cerrado tras analizar `docs/research/`, el CV completo de Sergio y la entrevista de diseño (`/grill-me`). Cualquier `/plan` o `/teamwork` de implementación debe seguir exactamente estas decisiones sin volver a abrirlas.
+
+1. **Arquitectura de Aplicaciones y Presupuesto de Escritorio (6 iconos):**
+   - **6 apps fijas en Escritorio, Dock y Grid Móvil `2×3`:** `ReadMe.md`, `Systems`, `Terminal`, `Experience`, `Mail` y `CV.pdf`.
+   - **Desk Accessories y utilidades sin saturar el escritorio:** `NetOps.mon` (topología 3 capas), `Thesis.spec` (visor TFG *Vibe Coding vs. SDD* + simulador de Gate), `About SergioOS` y `Control Panel` — accesibles desde menús `SergioOS` / `Apps`, enlaces contextuales en `ReadMe`/`Experience`, paleta `Cmd/Ctrl+K` y comandos de Terminal.
+   - **`Quick Reader Mode (#reader)`:** Conmutador en Menubar desktop, CTA principal en portada móvil y comandos `reader` / `desktop` en Terminal.
+2. **Soporte Bilingüe Completo (`EN` / `ES`):**
+   - **EN por defecto** en el HTML estático inicial (`out/index.html`, óptimo para SEO internacional y recruiters tech).
+   - Selector visible **`EN | ES`** en Menubar y Control Panel, persistido en `localStorage` y compatible con enlaces compartibles (`?lang=es` / hash).
+   - Cambia interfaz, `ReadMe.md`, `Systems`, `Experience`, `Mail`, `NetOps.mon`, `Thesis.spec`, `Quick Reader` y `CV.pdf`. Los comandos de Terminal se mantienen en inglés estándar.
+3. **Estrategia de `CV.pdf` (Doble Vía Bilingüe):**
+   - Ventana `CV.pdf` alimentada por `portfolio.js` con hoja A4 `@media print` (`window.print()`) en el idioma activo (`EN` o `ES`), integrando Cambridge C1 (`B0144981`), idiomas, los 6 pilares de Correos Telecom, stack completo (`C`, `C++`, `Go`, `SQL`, `MATLAB`, etc.) y `SKILL_DOMAINS[].summary`.
+   - Descarga directa en 1 clic de PDFs estáticos pre-generados desde esa misma vista suiza: `public/sergio-sanchez-cv-en.pdf` y `public/sergio-sanchez-cv-es.pdf` (sin teléfono y excluyendo `SYS-04`).
+4. **Geometría Desktop (`1280×720` y `1440×900`) y `NOTE.TXT`:**
+   - `ReadMe.md` se mantiene amplia y legible a la izquierda; `NOTE.TXT` se posiciona debajo de `Terminal` (zona centro-derecha sobre el Dock) y pasa a ser **arrastrable**, garantizando `0 px` de solapamiento inicial en `1280×720` y `1440×900`.
+5. **OS Core Completo y Terminal Avanzada:**
+   - Redimensionado de ventanas (*Size Box* diagonal inferior derecho), *WindowShade* (enrollar a titlebar), clic en Dock sobre ventana activa para minimizar/restaurar, atajos `Esc` y paleta `Quick Launch (Cmd/Ctrl+K)`, persistencia en `localStorage` y deep-linking por hash (`#reader`, `#systems/02/arch`, `#cv`).
+   - Terminal con historial `↑/↓`, autocompletado `Tab`, cursor bloque cobre `#D97745` y suite completa (`neofetch`, `cat systems/01..04` con diagramas ASCII `<=72` cols, `man sergio`, `netops`, `spec sdd`, `cv`, `reader`, `desktop`, `theme <id>`, `sfx <on|off>`, `about`, `ls windows`, `tile`, `reset`, `shade`, `focus`).
+6. **Canales Externos y Convenciones Reconciliadas:**
+   - **GitHub:** Omitido en interfaz por ahora, renderizado condicionalmente (`PROFILE.github ? ... : null`) para activarlo en 1 línea en el futuro. Teléfono fuera de web y PDFs públicos.
+   - **Numeración de figuras:** `FIG.01` reservado al retrato (`profile.webp`); los esquemas de arquitectura de `Systems — Finder` usan **`FIG.02` (`SYS-01`) a `FIG.05` (`SYS-04`)** para evitar colisiones.
+7. **Cadencia de Ejecución Aprobada (2 Bloques Revisables):**
+   - **Bloque 1 — Fase 1 (Base, i18n, OS Core, SEO y Móvil):** Reestructuración bilingüe EN/ES de `portfolio.js` con el CV completo + naming `SYS-03`/`SYS-04`, OS Core completo (`Size Box`, `WindowShade`, Dock toggle, `Cmd/Ctrl+K`, `NOTE.TXT` arrastrable bajo `Terminal`, `localStorage`, deep-linking, Terminal mejorada), SEO estático (`page.js` Server Component, montaje `hidden` sin cloaking, `<h1>` único, JSON-LD `@graph`, `sitemap.js`/`robots.js` con `force-static`), y rediseño móvil (`<md`, `390×844` con `Archival Identity Card`, `FIG.01` y dock inferior). **Pausa para revisión visual.**
+   - **Bloque 2 — Fase 2 + Fase 3 (Artefactos Profesionales, PDFs y Marca Social):** `Systems — Finder` (`Overview / Architecture / Spec` + SVG interactivos `FIG.02..FIG.05`), `NetOps.mon`, `Thesis.spec`, `About SergioOS` + `Control Panel`, `Contact — Mail` con plantillas + `Copy Full Draft`, `Experience — Ledger` con `SKILL_DOMAINS[].summary` + idiomas/C1, `Quick Reader Mode (#reader)`, ventana `CV.pdf` + `@media print` A4 + generación de `public/sergio-sanchez-cv-en.pdf` y `public/sergio-sanchez-cv-es.pdf`, y generación del nuevo `public/og-image.png` (`1200×630`, `<250 KB`) + verificación final.
+
+
+
