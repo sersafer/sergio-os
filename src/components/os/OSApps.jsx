@@ -832,16 +832,20 @@ export function TerminalApp({
     } else if (cmd === "neofetch" || cmd === "sysinfo") {
       const activeLocale = lang.toUpperCase();
       lines = [
-        "  +-----------+   sergio@sergio-os",
-        "  |  #####    |   --------------------------------------",
-        "  |  #        |   OS      : SergioOS 2.6 Archival Edition",
-        "  |  #####    |   Host    : Hetzner ARM64 / Static Export",
-        "  |      # [] |   Kernel  : Next.js 16.2 · React 19 · TW4",
-        "  |  #####    |   Shell   : zsh (arm64-linux-gnu)",
-        "  +-----------+   Role    : NetOps Intern @ Correos Telecom",
-        `                  Surface : ${wallpaperName || "Warm Putty"} (${activeLocale})`,
-        "                  Stack   : Python · TS · Cisco IOS · C/C++ · Go · SQL",
-        "                  Accent  : #C24E27 (Terracotta Signal)",
+        {
+          pre: [
+            "  +-----------+   sergio@sergio-os",
+            "  |  #####    |   --------------------------------------",
+            "  |  #        |   OS      : SergioOS 2.6 Archival Edition",
+            "  |  #####    |   Host    : Hetzner ARM64 / Static Export",
+            "  |      # [] |   Kernel  : Next.js 16.2 · React 19 · TW4",
+            "  |  #####    |   Shell   : zsh (arm64-linux-gnu)",
+            "  +-----------+   Role    : NetOps Intern @ Correos Telecom",
+            `                  Surface : ${wallpaperName || "Warm Putty"} (${activeLocale})`,
+            "                  Stack   : Python · TS · Cisco IOS · C/C++ · Go · SQL",
+            "                  Accent  : #C24E27 (Terracotta Signal)",
+          ],
+        },
       ];
     } else if (cmd === "man sergio" || cmd === "man") {
       lines = [
@@ -939,15 +943,17 @@ export function TerminalApp({
         "        explicit invariants, and deterministic validation gates.",
       ];
       if (showDiff) {
-        lines.push(
-          "",
-          "  DIMENSION        | VIBE CODING          | SPEC-DRIVEN (SDD)",
-          "  -----------------+----------------------+--------------------------",
-          "  Source of Truth  | Ephemeral chat logs  | Versioned spec & schema",
-          "  Math / Rules     | LLM token guessing   | Deterministic solver/gate",
-          "  Auditability     | Low / opaque diffs   | Traceable contract checks",
-          "  Regression Risk  | High across edits    | Bounded by invariant tests"
-        );
+        lines.push({
+          pre: [
+            "",
+            "  DIMENSION        | VIBE CODING          | SPEC-DRIVEN (SDD)",
+            "  -----------------+----------------------+--------------------------",
+            "  Source of Truth  | Ephemeral chat logs  | Versioned spec & schema",
+            "  Math / Rules     | LLM token guessing   | Deterministic solver/gate",
+            "  Auditability     | Low / opaque diffs   | Traceable contract checks",
+            "  Regression Risk  | High across edits    | Bounded by invariant tests",
+          ],
+        });
       }
       lines.push("Tip: run 'spec sdd' to launch interactive SDD Contract Viewer.");
     } else if (head === "cv" || head === "resume") {
@@ -1012,9 +1018,7 @@ export function TerminalApp({
         lines = [
           `DOC: ${target.code} // FILE: ${target.filename} // HOST: ${target.host} // REV: ${target.rev}`,
           `TITLE: ${target.name} (${target.figure})`,
-          "",
-          ...(target.asciiDiagram || []),
-          "",
+          ...(target.asciiDiagram?.length ? [{ pre: target.asciiDiagram }] : []),
           "INVARIANTS:",
           ...target.invariants.map((inv, idx) => `  [${idx + 1}] ${inv}`),
           `STACK: ${target.tags.join(" · ")}`,
@@ -1199,24 +1203,34 @@ export function TerminalApp({
       onClick={() => inputRef.current?.focus()}
       className="h-full flex flex-col bg-[#171614] text-[#ECE8DC] text-[11.5px]"
     >
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-3">
         {entries.map((entry, i) => (
-          <div key={i} className="space-y-1">
+          <div key={i} className="space-y-1 min-w-0">
             {entry.cmd && (
-              <div className="flex items-center gap-2">
-                <span className="text-[#D97745]">sergio@arm64</span>
-                <span className="text-[#78746A]">~ %</span>
-                <span className="text-[#FAF8F3]">{entry.cmd}</span>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                <span className="text-[#D97745] shrink-0">sergio@arm64</span>
+                <span className="text-[#78746A] shrink-0">~ %</span>
+                <span className="text-[#FAF8F3] break-words min-w-0">{entry.cmd}</span>
               </div>
             )}
-            {entry.lines.map((line, li) => (
-              <div
-                key={li}
-                className="text-[#C9C4B8] whitespace-pre leading-relaxed overflow-x-auto"
-              >
-                {line}
-              </div>
-            ))}
+            {entry.lines.map((line, li) =>
+              typeof line === "object" && line?.pre ? (
+                <pre
+                  key={li}
+                  style={monoStyle}
+                  className="my-1.5 text-[#C9C4B8] whitespace-pre leading-relaxed overflow-x-auto pb-1"
+                >
+                  {line.pre.join("\n")}
+                </pre>
+              ) : (
+                <div
+                  key={li}
+                  className="text-[#C9C4B8] whitespace-pre-wrap break-words leading-relaxed"
+                >
+                  {line}
+                </div>
+              )
+            )}
           </div>
         ))}
         <div ref={endRef} />
