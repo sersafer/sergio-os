@@ -111,12 +111,81 @@
   box-shadow: 3px 3px 0px rgba(28, 27, 24, 0.16);
 }
 
+/* Lightweight archival OS window & taskbar motion (crisp, non-elastic) */
+@keyframes os-win-open {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes os-win-minimize {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.92);
+  }
+}
+
+@keyframes os-win-close {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes os-dock-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.os-win-open {
+  animation: os-win-open 150ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+  transform-origin: center bottom;
+}
+
+.os-win-minimize {
+  animation: os-win-minimize 145ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  transform-origin: center bottom;
+}
+
+.os-win-close {
+  animation: os-win-close 125ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  transform-origin: center center;
+}
+
+.os-dock-appear {
+  animation: os-dock-appear 150ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .os-cursor-blink,
   .os-start-beacon,
-  .os-start-tag {
+  .os-start-tag,
+  .os-win-open,
+  .os-win-minimize,
+  .os-win-close,
+  .os-dock-appear {
     animation: none;
     opacity: 1;
+    transform: none;
   }
 }
 

@@ -864,6 +864,7 @@ invariants:
       },
       window: {
         close: "Close",
+        minimize: "Minimize to taskbar",
         shade: "Roll up window (WindowShade)",
         unshade: "Unroll window",
         maximize: "Maximize",
@@ -1768,6 +1769,7 @@ invariants:
       },
       window: {
         close: "Cerrar",
+        minimize: "Minimizar a la barra inferior",
         shade: "Enrollar ventana (WindowShade)",
         unshade: "Desplegar ventana",
         maximize: "Maximizar",

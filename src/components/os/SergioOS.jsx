@@ -84,6 +84,7 @@ function getNoteArrowGap(vw = 1280) {
 }
 
 let sharedAudioCtx = null;
+const winAnimTimers = new Map();
 
 // Core 6 portfolio apps (Mobile 2x3 Grid & In-App Switcher)
 const APP_META = [
@@ -465,6 +466,7 @@ export default function SergioOS({ initialData }) {
   const [sfx, setSfx] = useState(true);
   const [clock, setClock] = useState("Madrid");
   const [copied, setCopied] = useState(false);
+  const [winAnim, setWinAnim] = useState({});
 
   const hydratedRef = useRef(false);
   const quickInputRef = useRef(null);
@@ -633,9 +635,42 @@ export default function SergioOS({ initialData }) {
     return bestId;
   }, []);
 
+  const clearWinAnim = useCallback((id) => {
+    const existing = winAnimTimers.get(id);
+    if (existing) {
+      clearTimeout(existing);
+      winAnimTimers.delete(id);
+    }
+    setWinAnim((prev) => {
+      if (!prev[id]) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  const clearAllWinAnims = useCallback(() => {
+    winAnimTimers.forEach((t) => clearTimeout(t));
+    winAnimTimers.clear();
+    setWinAnim({});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      winAnimTimers.forEach((t) => clearTimeout(t));
+      winAnimTimers.clear();
+    };
+  }, []);
+
+  const prefersReducedMotion = useCallback(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+
   const focusWindow = useCallback(
     (id, silent = false) => {
       if (!silent) playClick(760);
+      clearWinAnim(id);
       setWindows((prev) => {
         if (!prev[id]) return prev;
         const nextZ =
@@ -646,6 +681,7 @@ export default function SergioOS({ initialData }) {
             ...prev[id],
             open: true,
             minimized: false,
+            shaded: false,
             z: nextZ,
           },
         };
@@ -656,7 +692,7 @@ export default function SergioOS({ initialData }) {
         setSelectedIcon(id);
       }
     },
-    [playClick, noteZ]
+    [playClick, noteZ, clearWinAnim]
   );
 
   const raiseNoteZ = useCallback(() => {
@@ -711,45 +747,117 @@ export default function SergioOS({ initialData }) {
     [openTargetApp, projects, replaceUrlHash]
   );
 
+  const minimizeWindow = useCallback(
+    (id) => {
+      const win = windows[id];
+      if (!win || !win.open || win.minimized) return;
+      playClick(540);
+      clearWinAnim(id);
+
+      const commitMinimize = () => {
+        setWindows((prev) => {
+          if (!prev[id]) return prev;
+          return {
+            ...prev,
+            [id]: {
+              ...prev[id],
+              minimized: true,
+              maximized: false,
+              shaded: false,
+            },
+          };
+        });
+      };
+
+      setFocusedId((curr) =>
+        curr === id ? findNextVisibleFocus(windows, id) : curr
+      );
+
+      if (prefersReducedMotion()) {
+        commitMinimize();
+        return;
+      }
+
+      setWinAnim((prev) => ({ ...prev, [id]: "minimizing" }));
+      winAnimTimers.set(
+        id,
+        setTimeout(() => {
+          winAnimTimers.delete(id);
+          commitMinimize();
+          setWinAnim((prev) => {
+            if (!prev[id]) return prev;
+            const next = { ...prev };
+            delete next[id];
+            return next;
+          });
+        }, 140)
+      );
+    },
+    [windows, playClick, clearWinAnim, findNextVisibleFocus, prefersReducedMotion]
+  );
+
   const handleDockClick = useCallback(
     (id) => {
       const win = windows[id];
       if (!win) return;
-      if (win.open && !win.minimized && focusedId === id) {
-        playClick(540);
-        const nextWindows = {
-          ...windows,
-          [id]: { ...win, minimized: true, maximized: false },
-        };
-        setWindows(nextWindows);
-        setFocusedId(findNextVisibleFocus(nextWindows, id));
+      const isExiting = winAnim[id] === "minimizing" || winAnim[id] === "closing";
+      if (win.open && !win.minimized && focusedId === id && !isExiting) {
+        minimizeWindow(id);
       } else {
         focusWindow(id);
       }
     },
-    [windows, focusedId, playClick, findNextVisibleFocus, focusWindow]
+    [windows, winAnim, focusedId, minimizeWindow, focusWindow]
   );
 
   const closeWindow = useCallback(
     (id) => {
-      if (!windows[id]) return;
+      const win = windows[id];
+      if (!win) return;
       playClick(520);
-      const nextWindows = {
-        ...windows,
-        [id]: {
-          ...windows[id],
-          open: false,
-          minimized: false,
-          maximized: false,
-          shaded: false,
-        },
+      clearWinAnim(id);
+
+      const commitClose = () => {
+        setWindows((prev) => {
+          if (!prev[id]) return prev;
+          return {
+            ...prev,
+            [id]: {
+              ...prev[id],
+              open: false,
+              minimized: false,
+              maximized: false,
+              shaded: false,
+            },
+          };
+        });
       };
-      setWindows(nextWindows);
+
       setFocusedId((curr) =>
-        curr === id ? findNextVisibleFocus(nextWindows, id) : curr
+        curr === id ? findNextVisibleFocus(windows, id) : curr
+      );
+
+      if (!win.open || win.minimized || prefersReducedMotion()) {
+        commitClose();
+        return;
+      }
+
+      setWinAnim((prev) => ({ ...prev, [id]: "closing" }));
+      winAnimTimers.set(
+        id,
+        setTimeout(() => {
+          winAnimTimers.delete(id);
+          commitClose();
+          setWinAnim((prev) => {
+            if (!prev[id]) return prev;
+            const next = { ...prev };
+            delete next[id];
+            return next;
+          });
+        }, 120)
       );
     },
-    [windows, playClick, findNextVisibleFocus]
+    [windows, playClick, clearWinAnim, findNextVisibleFocus, prefersReducedMotion]
   );
 
   const toggleShade = useCallback(
@@ -848,6 +956,7 @@ export default function SergioOS({ initialData }) {
 
   const closeAllWindows = useCallback(() => {
     playClick(460);
+    clearAllWinAnims();
     setWindows((prev) => {
       const next = { ...prev };
       Object.keys(next).forEach((k) => {
@@ -863,10 +972,11 @@ export default function SergioOS({ initialData }) {
     });
     setFocusedId(null);
     setOpenMenu(null);
-  }, [playClick]);
+  }, [playClick, clearAllWinAnims]);
 
   const resetDesktop = useCallback(() => {
     playClick(740);
+    clearAllWinAnims();
     const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
     const vh = typeof window !== "undefined" ? window.innerHeight : 720;
     const fresh = getInitialLayout(vw, vh);
@@ -888,7 +998,7 @@ export default function SergioOS({ initialData }) {
     } catch {
       // Ignore
     }
-  }, [playClick, replaceUrlHash]);
+  }, [playClick, clearAllWinAnims, replaceUrlHash]);
 
   const cycleWallpaper = useCallback(() => {
     playClick(860);
@@ -2181,58 +2291,60 @@ export default function SergioOS({ initialData }) {
               : "hidden md:block relative h-[calc(100dvh-1.75rem)] w-full overflow-hidden"
           }
         >
-          {/* Swiss Editorial Desktop Watermark Centerpiece (gives calm presence to empty desk) */}
+          {/* Swiss Editorial Desktop Watermark Centerpiece (dead-center of full viewport X & Y) */}
           <div
             aria-hidden="true"
             data-os-watermark="true"
-            className={`pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center transition-colors duration-300 ${
+            className={`pointer-events-none select-none fixed inset-0 flex items-center justify-center transition-colors duration-300 ${
               highlightReadmeDesktop ? "z-[25]" : "z-0"
             }`}
           >
-            <div
-              style={monoStyle}
-              className={`text-[9.5px] uppercase tracking-[0.22em] mb-2 ${
-                highlightReadmeDesktop
-                  ? "text-[#FAF8F3]/35"
-                  : wallpaper.dark
-                  ? "text-[#FAF8F3]/26"
-                  : "text-[#1C1B18]/30"
-              }`}
-            >
-              {ui.note.watermarkEyebrow}
-            </div>
-            <div
-              style={serifStyle}
-              className={`text-[46px] lg:text-[56px] leading-[1.02] tracking-[-0.02em] whitespace-nowrap ${
-                highlightReadmeDesktop
-                  ? "text-[#FAF8F3]/30"
-                  : wallpaper.dark
-                  ? "text-[#FAF8F3]/22"
-                  : "text-[#1C1B18]/22"
-              }`}
-            >
-              {profile.shortName}
-            </div>
-            <div
-              className={`w-24 h-px mx-auto my-3 ${
-                highlightReadmeDesktop
-                  ? "bg-[#FAF8F3]/25"
-                  : wallpaper.dark
-                  ? "bg-[#FAF8F3]/20"
-                  : "bg-[#1C1B18]/20"
-              }`}
-            />
-            <div
-              style={monoStyle}
-              className={`text-[10px] uppercase tracking-[0.16em] whitespace-nowrap ${
-                highlightReadmeDesktop
-                  ? "text-[#FAF8F3]/40"
-                  : wallpaper.dark
-                  ? "text-[#FAF8F3]/30"
-                  : "text-[#1C1B18]/35"
-              }`}
-            >
-              {ui.note.watermarkSubtitle}
+            <div className="flex flex-col items-center text-center">
+              <div
+                style={monoStyle}
+                className={`text-[9.5px] uppercase tracking-[0.22em] pl-[0.22em] mb-2 ${
+                  highlightReadmeDesktop
+                    ? "text-[#FAF8F3]/35"
+                    : wallpaper.dark
+                    ? "text-[#FAF8F3]/26"
+                    : "text-[#1C1B18]/30"
+                }`}
+              >
+                {ui.note.watermarkEyebrow}
+              </div>
+              <div
+                style={serifStyle}
+                className={`text-[46px] lg:text-[56px] leading-[1.02] tracking-[-0.02em] whitespace-nowrap ${
+                  highlightReadmeDesktop
+                    ? "text-[#FAF8F3]/30"
+                    : wallpaper.dark
+                    ? "text-[#FAF8F3]/22"
+                    : "text-[#1C1B18]/22"
+                }`}
+              >
+                {profile.shortName}
+              </div>
+              <div
+                className={`w-24 h-px my-3 ${
+                  highlightReadmeDesktop
+                    ? "bg-[#FAF8F3]/25"
+                    : wallpaper.dark
+                    ? "bg-[#FAF8F3]/20"
+                    : "bg-[#1C1B18]/20"
+                }`}
+              />
+              <div
+                style={monoStyle}
+                className={`text-[10px] uppercase tracking-[0.16em] pl-[0.16em] whitespace-nowrap ${
+                  highlightReadmeDesktop
+                    ? "text-[#FAF8F3]/40"
+                    : wallpaper.dark
+                    ? "text-[#FAF8F3]/30"
+                    : "text-[#1C1B18]/35"
+                }`}
+              >
+                {ui.note.watermarkSubtitle}
+              </div>
             </div>
           </div>
 
@@ -2475,6 +2587,14 @@ export default function SergioOS({ initialData }) {
             const isVisible = win.open && !win.minimized;
             const isActive = focusedId === app.id && isVisible;
             const isDA = Boolean(app.da);
+            const animState = winAnim[app.id];
+            const animClass = !isVisible
+              ? ""
+              : animState === "minimizing"
+              ? "os-win-minimize pointer-events-none"
+              : animState === "closing"
+              ? "os-win-close pointer-events-none"
+              : "os-win-open";
 
             const frameStyle = win.maximized
               ? {
@@ -2505,7 +2625,7 @@ export default function SergioOS({ initialData }) {
                 style={frameStyle}
                 className={`absolute ${
                   isVisible ? "flex" : "hidden"
-                } flex-col bg-[#FAF8F3] border transition-shadow ${
+                } flex-col bg-[#FAF8F3] border transition-shadow ${animClass} ${
                   isActive
                     ? "border-[#1C1B18] shadow-[5px_5px_0px_rgba(28,27,24,0.20)]"
                     : "border-[#1C1B18]/65 shadow-[2px_2px_0px_rgba(28,27,24,0.09)]"
@@ -2516,7 +2636,7 @@ export default function SergioOS({ initialData }) {
                   onPointerDown={(e) => startDragWindow(app.id, e)}
                   onDoubleClick={(e) => {
                     if (e.target.closest("button")) return;
-                    toggleShade(app.id);
+                    if (!isDA) toggleMaximize(app.id);
                   }}
                   className={`h-8 px-2.5 ${
                     win.shaded ? "" : "border-b border-[#1C1B18]"
@@ -2561,17 +2681,13 @@ export default function SergioOS({ initialData }) {
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      aria-label={
-                        win.shaded
-                          ? `${ui.window.unshade} ${app.title}`
-                          : `${ui.window.shade} ${app.title}`
-                      }
-                      title={win.shaded ? ui.window.unshade : ui.window.shade}
+                      aria-label={`${ui.window.minimize} ${app.title}`}
+                      title={ui.window.minimize}
                       onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => toggleShade(app.id)}
+                      onClick={() => minimizeWindow(app.id)}
                       className="w-4 h-4 bg-[#FAF8F3] border border-[#1C1B18] flex items-center justify-center text-[11px] leading-none text-[#1C1B18] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors cursor-pointer"
                     >
-                      {win.shaded ? "+" : "–"}
+                      –
                     </button>
                     {!isDA && (
                       <button
@@ -2630,7 +2746,7 @@ export default function SergioOS({ initialData }) {
               aria-label={ui.window.dockAria}
               className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100%-2rem)]"
             >
-              <div className="flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] overflow-x-auto">
+              <div className="os-dock-appear flex items-center gap-0.5 p-1 bg-[#FAF8F3] border border-[#1C1B18] shadow-[3px_3px_0px_rgba(28,27,24,0.18)] overflow-x-auto">
                 {openTaskbarWindows.map((app) => {
                   const Icon = app.Icon;
                   const win = windows[app.id];
