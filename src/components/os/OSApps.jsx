@@ -277,7 +277,7 @@ export function SystemsFinderApp({
           style={monoStyle}
           className="text-[11px] text-[#45423B] px-2 py-0.5 bg-[#FAF8F3] border border-[#1C1B18]/20 truncate max-w-full"
         >
-          /sergio/systems/{effectiveFilter}/{activeProject.code.toLowerCase()}/{activeTab}
+          /sergio/projects/{effectiveFilter}/{activeProject.code.toLowerCase()}/{activeTab}
         </div>
         <div className="flex items-center gap-1">
           {[
@@ -835,7 +835,7 @@ export function TerminalApp({
         `Role      : Network Operations Engineer (Intern) @ Correos Telecom, S.A.`,
         `Languages : ${languages.map((l) => `${l.name} (${l.level})`).join(" · ")}`,
         `Cert      : ${certifications[0].title} — ${certifications[0].grade} [${certifications[0].reference}]`,
-        `Focus     : Cisco IOS · Linux ARM64 · OR-Tools CP-SAT · SDD`,
+        `Focus     : Network Operations · Linux ARM64 · OR-Tools CP-SAT · SDD`,
       ];
     } else if (cmd === "neofetch" || cmd === "sysinfo") {
       const activeLocale = lang.toUpperCase();
@@ -850,7 +850,7 @@ export function TerminalApp({
             "  |  #####    |   Shell   : zsh (arm64-linux-gnu)",
             "  +-----------+   Role    : NetOps Intern @ Correos Telecom",
             `                  Surface : ${wallpaperName || "Warm Putty"} (${activeLocale})`,
-            "                  Stack   : Python · TS · Cisco IOS · C/C++ · Go · SQL",
+            "                  Stack   : Python · TS · Linux · C/C++ · Go · SQL",
             "                  Accent  : #C24E27 (Terracotta Signal)",
           ],
         },
@@ -863,12 +863,12 @@ export function TerminalApp({
         `    ${profile.name} — Network Operations & Deterministic AI Systems`,
         "",
         "SYNOPSIS",
-        "    sergio [--netops cisco-ios] [--agents arm64] [--solver cp-sat] [--sdd]",
+        "    sergio [--netops] [--agents arm64] [--solver cp-sat] [--sdd]",
         "",
         "DESCRIPTION",
         "    Final-year Telecommunications Engineering (Telematics) student at URJC",
         "    and Network Operations Engineer (Intern) at Correos Telecom, S.A.",
-        "    Connects production router scripting, POST diagnostics, and event",
+        "    Connects production network operations, POST diagnostics, and event",
         "    auditing with self-hosted AI agent gateways and combinatorial solvers.",
         "",
         "SYSTEMS",
@@ -1023,10 +1023,10 @@ export function TerminalApp({
       lines = ["→ Opened Control Panel — Preferences"];
     } else if (cmd === "ping correos") {
       lines = [
-        "PING correos-telecom.ops (Cisco IOS / POST): 56 data bytes",
-        "seq=1  time=1.7ms  [cisco ios router scripting & optimization OK]",
-        "seq=2  time=1.9ms  [post platform ticketing & link diagnostics OK]",
-        "seq=3  time=1.8ms  [inventory audit + airtable/AI db cleanup OK]",
+        "PING correos-telecom.ops (NetOps / POST): 56 data bytes",
+        "seq=1  time=1.7ms  [post platform ticketing & link diagnostics OK]",
+        "seq=2  time=1.9ms  [inventory audit & provisioning verification OK]",
+        "seq=3  time=1.8ms  [airtable + AI operational db automation OK]",
         "seq=4  time=2.0ms  [event log security review & topology docs OK]",
         "4 packets transmitted, 4 received, 0.0% packet loss",
         "Tip: run 'netops' to open 3-layer topology monitor.",

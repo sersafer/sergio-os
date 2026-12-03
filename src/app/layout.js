@@ -40,7 +40,7 @@ export const metadata = {
     "Sergio Sanchez Fernandez",
     "Network Operations Engineer",
     "Telecommunications Engineering",
-    "Cisco IOS",
+    "Network Infrastructure",
     "AI Agents",
     "System Engineering",
     "Spec-Driven Development",
@@ -80,7 +80,7 @@ export const metadata = {
     card: "summary_large_image",
     title: `${PROFILE.shortName} | ${PROFILE.roleTitle}`,
     description:
-      "Network Operations, System Engineering, and self-hosted deterministic AI architectures. Open to junior roles.",
+      "Network Operations, System Engineering, and self-hosted deterministic AI architectures. Open to work.",
     images: [
       {
         url: "/og-image.png",
