@@ -8,6 +8,7 @@ const monoStyle = {
 };
 
 function DiagramNode({
+  clipId,
   node,
   x,
   y,
@@ -30,6 +31,12 @@ function DiagramNode({
     ? "#C24E27"
     : "#757166";
 
+  const innerWidth = Math.max(60, w - 16);
+  const labelLen = Math.max(1, (node.label || "").length);
+  const subLen = Math.max(1, (node.sublabel || "").length);
+  const labelFontSize = Math.min(10.5, Math.max(8.4, innerWidth / (labelLen * 0.62)));
+  const subFontSize = Math.min(8.2, Math.max(6.8, innerWidth / (subLen * 0.63)));
+
   return (
     <g
       role="button"
@@ -49,6 +56,11 @@ function DiagramNode({
       onBlur={() => onHover(null)}
       style={{ cursor: "pointer", outline: "none" }}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={x + 2} y={y + 2} width={w - 4} height={h - 4} />
+        </clipPath>
+      </defs>
       {/* Hard offset archival shadow on hover/selection/accent */}
       {(selected || hovered || isAccent) && (
         <rect
@@ -79,35 +91,37 @@ function DiagramNode({
           fill={selected ? "#D97745" : "#C24E27"}
         />
       )}
-      <text
-        x={x + 9}
-        y={y + 15}
-        fill={codeColor}
-        fontSize="8.5"
-        fontWeight="600"
-        fontFamily="var(--font-os-mono), ui-monospace, monospace"
-      >
-        {node.code}
-      </text>
-      <text
-        x={x + 9}
-        y={y + 31}
-        fill={titleColor}
-        fontSize="10.5"
-        fontWeight="600"
-        fontFamily="var(--font-os-sans), sans-serif"
-      >
-        {node.label}
-      </text>
-      <text
-        x={x + 9}
-        y={y + 45}
-        fill={subColor}
-        fontSize="8.5"
-        fontFamily="var(--font-os-mono), ui-monospace, monospace"
-      >
-        {node.sublabel}
-      </text>
+      <g clipPath={`url(#${clipId})`}>
+        <text
+          x={x + 8}
+          y={y + 16}
+          fill={codeColor}
+          fontSize="8.2"
+          fontWeight="600"
+          fontFamily="var(--font-os-mono), ui-monospace, monospace"
+        >
+          {node.code}
+        </text>
+        <text
+          x={x + 8}
+          y={y + 33}
+          fill={titleColor}
+          fontSize={labelFontSize.toFixed(2)}
+          fontWeight="600"
+          fontFamily="var(--font-os-sans), sans-serif"
+        >
+          {node.label}
+        </text>
+        <text
+          x={x + 8}
+          y={y + 49}
+          fill={subColor}
+          fontSize={subFontSize.toFixed(2)}
+          fontFamily="var(--font-os-mono), ui-monospace, monospace"
+        >
+          {node.sublabel}
+        </text>
+      </g>
     </g>
   );
 }
@@ -159,7 +173,11 @@ export function ArchitectureDiagram({ project, labels }) {
           }}
         >
           <svg
-            viewBox="0 0 540 214"
+            viewBox={
+              arch.diagramType === "hermes-gateway"
+                ? "0 0 540 214"
+                : "0 0 620 220"
+            }
             className="w-full h-auto block"
             role="img"
             aria-label={`${arch.figureCode} ${project.name}`}
@@ -280,44 +298,48 @@ export function ArchitectureDiagram({ project, labels }) {
                 </text>
 
                 <DiagramNode
+                  clipId={`clip-${project.id}-edge`}
                   node={nodeMap.edge}
                   x={16}
                   y={79}
                   w={138}
-                  h={56}
+                  h={58}
                   selected={activeNode.id === "edge"}
                   hovered={hoveredId === "edge"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-gateway`}
                   node={nodeMap.gateway}
                   x={206}
-                  y={81}
+                  y={80}
                   w={136}
-                  h={58}
+                  h={60}
                   selected={activeNode.id === "gateway"}
                   hovered={hoveredId === "gateway"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-desktop`}
                   node={nodeMap.desktop}
                   x={388}
-                  y={26}
+                  y={25}
                   w={138}
-                  h={56}
+                  h={58}
                   selected={activeNode.id === "desktop"}
                   hovered={hoveredId === "desktop"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-telegram`}
                   node={nodeMap.telegram}
                   x={388}
-                  y={132}
+                  y={131}
                   w={138}
-                  h={56}
+                  h={58}
                   selected={activeNode.id === "telegram"}
                   hovered={hoveredId === "telegram"}
                   onSelect={handleSelect}
@@ -331,27 +353,27 @@ export function ArchitectureDiagram({ project, labels }) {
               <>
                 {/* N1 -> N2 */}
                 <line
-                  x1="126"
-                  y1="78"
-                  x2="146"
-                  y2="78"
+                  x1="146"
+                  y1="82"
+                  x2="162"
+                  y2="82"
                   stroke="#1C1B18"
                   strokeWidth="1.5"
                   markerEnd={`url(#${markerId})`}
                 />
                 {/* N2 -> N3 */}
                 <line
-                  x1="262"
-                  y1="78"
-                  x2="282"
-                  y2="78"
+                  x1="300"
+                  y1="82"
+                  x2="316"
+                  y2="82"
                   stroke="#C24E27"
                   strokeWidth="1.5"
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <text
-                  x="272"
-                  y="66"
+                  x="308"
+                  y="42"
                   textAnchor="middle"
                   fill="#C24E27"
                   fontSize="7"
@@ -362,22 +384,22 @@ export function ArchitectureDiagram({ project, labels }) {
                 </text>
                 {/* N3 -> N4 */}
                 <line
-                  x1="398"
-                  y1="78"
-                  x2="418"
-                  y2="78"
+                  x1="454"
+                  y1="82"
+                  x2="470"
+                  y2="82"
                   stroke="#C24E27"
                   strokeWidth="1.5"
                   markerEnd={`url(#${accentMarkerId})`}
                 />
 
-                {/* Zero-hallucination bracket under N3 */}
+                {/* Zero-hallucination header above N3 */}
                 <text
-                  x="340"
+                  x="386"
                   y="36"
                   textAnchor="middle"
                   fill="#C24E27"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontWeight="600"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
@@ -386,7 +408,7 @@ export function ArchitectureDiagram({ project, labels }) {
 
                 {/* HITL Surgical Edit Return Loop (N4 -> N2 & N3) */}
                 <path
-                  d="M 476 108 V 164 H 204 V 110"
+                  d="M 540 114 V 170 H 232 V 116"
                   fill="none"
                   stroke="#1C1B18"
                   strokeWidth="1.4"
@@ -394,7 +416,7 @@ export function ArchitectureDiagram({ project, labels }) {
                   markerEnd={`url(#${markerId})`}
                 />
                 <path
-                  d="M 340 164 V 110"
+                  d="M 386 170 V 116"
                   fill="none"
                   stroke="#C24E27"
                   strokeWidth="1.4"
@@ -402,20 +424,20 @@ export function ArchitectureDiagram({ project, labels }) {
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <rect
-                  x="244"
-                  y="154"
-                  width="192"
-                  height="18"
+                  x="278"
+                  y="160"
+                  width="216"
+                  height="19"
                   fill="#FAF8F3"
                   stroke="#1C1B18"
                   strokeWidth="1"
                 />
                 <text
-                  x="340"
-                  y="166"
+                  x="386"
+                  y="172.5"
                   textAnchor="middle"
                   fill="#1C1B18"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontWeight="600"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
@@ -423,44 +445,48 @@ export function ArchitectureDiagram({ project, labels }) {
                 </text>
 
                 <DiagramNode
+                  clipId={`clip-${project.id}-prompt`}
                   node={nodeMap.prompt}
-                  x={12}
-                  y={48}
-                  w={114}
-                  h={58}
+                  x={10}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "prompt"}
                   hovered={hoveredId === "prompt"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-llm-spec`}
                   node={nodeMap["llm-spec"]}
-                  x={148}
-                  y={48}
-                  w={114}
-                  h={58}
+                  x={164}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "llm-spec"}
                   hovered={hoveredId === "llm-spec"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-cpsat`}
                   node={nodeMap.cpsat}
-                  x={284}
-                  y={48}
-                  w={114}
-                  h={58}
+                  x={318}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "cpsat"}
                   hovered={hoveredId === "cpsat"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-export`}
                   node={nodeMap.export}
-                  x={420}
-                  y={48}
-                  w={110}
-                  h={58}
+                  x={472}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "export"}
                   hovered={hoveredId === "export"}
                   onSelect={handleSelect}
@@ -473,27 +499,27 @@ export function ArchitectureDiagram({ project, labels }) {
             {arch.diagramType === "citypom-3d" && (
               <>
                 <line
-                  x1="126"
+                  x1="146"
                   y1="82"
-                  x2="146"
+                  x2="162"
                   y2="82"
                   stroke="#1C1B18"
                   strokeWidth="1.5"
                   markerEnd={`url(#${markerId})`}
                 />
                 <line
-                  x1="262"
+                  x1="300"
                   y1="82"
-                  x2="282"
+                  x2="316"
                   y2="82"
                   stroke="#C24E27"
                   strokeWidth="1.5"
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <line
-                  x1="398"
+                  x1="454"
                   y1="82"
-                  x2="418"
+                  x2="470"
                   y2="82"
                   stroke="#1C1B18"
                   strokeWidth="1.5"
@@ -502,7 +528,7 @@ export function ArchitectureDiagram({ project, labels }) {
 
                 {/* Charter & Harmony Progression Feedback Loop N4 -> N1 */}
                 <path
-                  d="M 474 112 V 162 H 69 V 114"
+                  d="M 540 114 V 170 H 78 V 116"
                   fill="none"
                   stroke="#C24E27"
                   strokeWidth="1.4"
@@ -510,20 +536,20 @@ export function ArchitectureDiagram({ project, labels }) {
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <rect
-                  x="156"
-                  y="152"
-                  width="228"
-                  height="18"
+                  x="194"
+                  y="160"
+                  width="232"
+                  height="19"
                   fill="#FAF8F3"
                   stroke="#C24E27"
                   strokeWidth="1"
                 />
                 <text
-                  x="270"
-                  y="164"
+                  x="310"
+                  y="172.5"
                   textAnchor="middle"
                   fill="#C24E27"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontWeight="600"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
@@ -531,55 +557,59 @@ export function ArchitectureDiagram({ project, labels }) {
                 </text>
 
                 <text
-                  x="270"
+                  x="310"
                   y="36"
                   textAnchor="middle"
                   fill="#57544B"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
                   PROCEDURAL THREE.JS PIPELINE · ZERO EXTERNAL ASSETS
                 </text>
 
                 <DiagramNode
+                  clipId={`clip-${project.id}-timer`}
                   node={nodeMap.timer}
-                  x={12}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={10}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "timer"}
                   hovered={hoveredId === "timer"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-topology`}
                   node={nodeMap.topology}
-                  x={148}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={164}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "topology"}
                   hovered={hoveredId === "topology"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-diorama`}
                   node={nodeMap.diorama}
-                  x={284}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={318}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "diorama"}
                   hovered={hoveredId === "diorama"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-atlas`}
                   node={nodeMap.atlas}
-                  x={420}
-                  y={52}
-                  w={110}
-                  h={58}
+                  x={472}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "atlas"}
                   hovered={hoveredId === "atlas"}
                   onSelect={handleSelect}
@@ -592,27 +622,27 @@ export function ArchitectureDiagram({ project, labels }) {
             {arch.diagramType === "compristranquis-local" && (
               <>
                 <line
-                  x1="126"
+                  x1="146"
                   y1="82"
-                  x2="146"
+                  x2="162"
                   y2="82"
                   stroke="#1C1B18"
                   strokeWidth="1.5"
                   markerEnd={`url(#${markerId})`}
                 />
                 <line
-                  x1="262"
+                  x1="300"
                   y1="82"
-                  x2="282"
+                  x2="316"
                   y2="82"
                   stroke="#C24E27"
                   strokeWidth="1.5"
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <line
-                  x1="398"
+                  x1="454"
                   y1="82"
-                  x2="418"
+                  x2="470"
                   y2="82"
                   stroke="#1C1B18"
                   strokeWidth="1.5"
@@ -621,7 +651,7 @@ export function ArchitectureDiagram({ project, labels }) {
 
                 {/* Adaptive Correction Feedback Loop N4 -> N2 */}
                 <path
-                  d="M 474 112 V 162 H 205 V 114"
+                  d="M 540 114 V 170 H 232 V 116"
                   fill="none"
                   stroke="#C24E27"
                   strokeWidth="1.4"
@@ -629,20 +659,20 @@ export function ArchitectureDiagram({ project, labels }) {
                   markerEnd={`url(#${accentMarkerId})`}
                 />
                 <rect
-                  x="252"
-                  y="152"
-                  width="176"
-                  height="18"
+                  x="292"
+                  y="160"
+                  width="188"
+                  height="19"
                   fill="#FAF8F3"
                   stroke="#C24E27"
                   strokeWidth="1"
                 />
                 <text
-                  x="340"
-                  y="164"
+                  x="386"
+                  y="172.5"
                   textAnchor="middle"
                   fill="#C24E27"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontWeight="600"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
@@ -650,55 +680,59 @@ export function ArchitectureDiagram({ project, labels }) {
                 </text>
 
                 <text
-                  x="270"
+                  x="310"
                   y="36"
                   textAnchor="middle"
                   fill="#57544B"
-                  fontSize="7.5"
+                  fontSize="8"
                   fontFamily="var(--font-os-mono), ui-monospace, monospace"
                 >
                   ZERO-LATENCY CLIENT BOUNDARY · OFFLINE-FIRST
                 </text>
 
                 <DiagramNode
+                  clipId={`clip-${project.id}-input`}
                   node={nodeMap.input}
-                  x={12}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={10}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "input"}
                   hovered={hoveredId === "input"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-classifier`}
                   node={nodeMap.classifier}
-                  x={148}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={164}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "classifier"}
                   hovered={hoveredId === "classifier"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-catalog`}
                   node={nodeMap.catalog}
-                  x={284}
-                  y={52}
-                  w={114}
-                  h={58}
+                  x={318}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "catalog"}
                   hovered={hoveredId === "catalog"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />
                 <DiagramNode
+                  clipId={`clip-${project.id}-storage`}
                   node={nodeMap.storage}
-                  x={420}
-                  y={52}
-                  w={110}
-                  h={58}
+                  x={472}
+                  y={50}
+                  w={136}
+                  h={62}
                   selected={activeNode.id === "storage"}
                   hovered={hoveredId === "storage"}
                   onSelect={handleSelect}
