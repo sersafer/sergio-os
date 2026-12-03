@@ -75,37 +75,3 @@ sergio-os/
         ├── CVDossier.jsx            # Printable A4 CV & Quick Reader Mode
         └── OSIcons.jsx              # 11 hand-crafted Susan Kare x Swiss SVG icons
 ```
-
----
-
-## Local Development & Build
-
-```bash
-npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-### Lint & Static Export
-
-```bash
-npm run lint
-npm run build
-```
-
-Static output is exported to `out/`.
-
-### Regenerate Static CV PDFs & OG Image
-
-```bash
-npm run build
-node scripts/generate-cv-pdfs.mjs
-node scripts/generate-og.mjs
-```
-
-### Deploy to Vercel
-
-```bash
-npx vercel deploy --prod
-```
