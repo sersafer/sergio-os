@@ -53,11 +53,16 @@ async function main() {
               const langOk = document.documentElement.lang === ${JSON.stringify(target.lang)};
               const textOk = root && root.textContent && root.textContent.includes(${JSON.stringify(target.expectedHeading)});
               if (langOk && textOk) {
+                const text = root.textContent;
+                const cityPomIdx = text.indexOf("CityPom");
+                const groceryIdx = text.indexOf("Grocery Routing");
                 return {
                   lang: document.documentElement.lang,
-                  hasSys04: root.textContent.includes("SYS-04") || root.textContent.includes("Pomodoro"),
-                  hasB0144981: root.textContent.includes("B0144981"),
-                  hasPhone: /\\+34|(?<!\\d)[67]\\d{8}(?!\\d)/.test(root.textContent),
+                  hasCityPom: cityPomIdx !== -1 && text.includes("citypom.vercel.app"),
+                  cityPomBeforeGrocery:
+                    cityPomIdx !== -1 && (groceryIdx === -1 || cityPomIdx < groceryIdx),
+                  hasB0144981: text.includes("B0144981"),
+                  hasPhone: /\\+34|(?<!\\d)[67]\\d{8}(?!\\d)/.test(text),
                 };
               }
               await new Promise((r) => setTimeout(r, 50));
@@ -66,8 +71,11 @@ async function main() {
           })()
         `);
 
-        if (ready.hasSys04) {
-          throw new Error(`Invariant failed: SYS-04 found in ${target.lang} CV!`);
+        if (!ready.hasCityPom) {
+          throw new Error(`Invariant failed: CityPom (citypom.vercel.app) missing in ${target.lang} CV!`);
+        }
+        if (!ready.cityPomBeforeGrocery) {
+          throw new Error(`Invariant failed: CityPom must appear before Grocery Routing PWA in ${target.lang} CV!`);
         }
         if (ready.hasPhone) {
           throw new Error(`Invariant failed: phone digits found in ${target.lang} CV!`);
@@ -90,11 +98,12 @@ async function main() {
         await cdp.send("Emulation.setEmulatedMedia", { media: "screen" });
 
         const pdfBuffer = Buffer.from(data, "base64");
+        const pageCount = (pdfBuffer.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
         fs.writeFileSync(target.outputFile, pdfBuffer);
         console.log(
           `Generated ${path.relative(ROOT, target.outputFile)} (${(
             pdfBuffer.length / 1024
-          ).toFixed(1)} KB) [lang=${ready.lang}, B0144981=${ready.hasB0144981}, SYS-04=${ready.hasSys04}, phone=${ready.hasPhone}]`
+          ).toFixed(1)} KB, ${pageCount} pages) [lang=${ready.lang}, B0144981=${ready.hasB0144981}, CityPom=${ready.hasCityPom}, orderOk=${ready.cityPomBeforeGrocery}, phone=${ready.hasPhone}]`
         );
       }
     });

@@ -46,6 +46,7 @@ export const metadata = {
     "Spec-Driven Development",
     "Linux ARM64",
     "Google OR-Tools CP-SAT",
+    "Three.js",
   ],
   authors: [{ name: PROFILE.name, url: PROFILE.linkedin }],
   alternates: {
@@ -99,7 +100,7 @@ const jsonLd = {
       url: SITE_URL,
       name: `${PROFILE.name} | ${PROFILE.roleTitle}`,
       inLanguage: ["en", "es"],
-      dateModified: "2026-12-02",
+      dateModified: "2026-12-03",
       mainEntity: { "@id": `${SITE_URL}/#person` },
     },
     {
@@ -150,6 +151,7 @@ const jsonLd = {
           ...(p.demo
             ? { url: p.demo, applicationCategory: "WebApplication" }
             : {}),
+          ...(p.github ? { codeRepository: p.github } : {}),
           author: { "@id": `${SITE_URL}/#person` },
         },
       })),

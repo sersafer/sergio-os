@@ -54,10 +54,10 @@ Cualquier agente de investigación o implementación **DEBE** respetar estas reg
 | `src/components/os/NetWalkGame.jsx` | Minijuego retro `NetWalk.da` (*Spanning Tree Router*): generador procedural determinista de árboles de expansión 100 % resolubles (`5×5` y `7×7`), propagación de señal en tiempo real vía BFS iluminando ramas en `#C24E27`, detección de bucles (`LOOP DETECTED`), bloqueo de celdas (clic derecho o modo `Lock`), audio WebAudio sin assets, bilingüe EN/ES y récords en `localStorage` (`sergioos.netwalk.v1`). |
 | `src/components/os/ArchitectureDiagram.jsx` | Esquemas vectoriales SVG ortogonales clicables (`FIG.02`..`FIG.05`) con panel inspector inferior (`Role` / `Protocol` / `Guarantee`) y visor de contrato JSON `SpecContractViewer` en `#171614` con copiado. |
 | `src/components/os/DeskAccessories.jsx` | Accesorios de escritorio sin ocupar iconos en escritorio/Dock: `NetOpsMonApp` (`SIMULATED TOPOLOGY · LOCAL TELEMETRY`, sonda determinista y salto por capa), `ThesisSpecApp` (comparativa *Vibe Coding vs. SDD* + simulador determinista de Gate `G1..G4`), `AboutSergioOSApp` y `ControlPanelApp`. |
-| `src/components/os/CVDossier.jsx` | `<PrintableCVDossier>` (pliego A4 1 columna ATS bilingüe EN/ES sin teléfono ni `SYS-04`), `<CVDocumentApp>` (ventana `CV.pdf` con impresión A4 y enlaces a `/sergio-sanchez-cv-en.pdf` y `/sergio-sanchez-cv-es.pdf`) y `<QuickReaderView>` (`#reader`). |
+| `src/components/os/CVDossier.jsx` | `<PrintableCVDossier>` (pliego A4 1 columna ATS bilingüe EN/ES sin teléfono, incluyendo `SYS-01`..`SYS-04` con CityPom priorizado sobre ComprisTranquis), `<CVDocumentApp>` (ventana `CV.pdf` con impresión A4 y enlaces a `/sergio-sanchez-cv-en.pdf` y `/sergio-sanchez-cv-es.pdf`) y `<QuickReaderView>` (`#reader`). |
 | `src/components/os/OSIcons.jsx` | 11 iconos SVG artesanales (`SystemEmblem` + 6 iconos de apps principales + `NetWalkIcon` + `NetOpsMonIcon`, `ThesisSpecIcon`, `ControlPanelIcon`). |
-| `scripts/` | `lib/headless.mjs`, `generate-cv-pdfs.mjs` (imprime la vista `@media print` real de `out/` en `EN` y `ES` vía CDP) y `generate-og.mjs` (genera `public/og-image.png` `1200×630` archivístico usando fuentes self-hosted de `out/`). |
-| `public/` | `profile.webp` (38 KB), `sergio-sanchez-cv-en.pdf` (214 KB, 2 págs. A4 ATS), `sergio-sanchez-cv-es.pdf` (225 KB, 2 págs. A4 ATS) y nuevo `og-image.png` (`1200×630`, 137 KB, estética Warm Putty + Archival Paper + Terracotta). |
+| `scripts/` | `lib/headless.mjs`, `generate-cv-pdfs.mjs` (imprime la vista `@media print` real de `out/` en `EN` y `ES` vía CDP verificando CityPom antes que Grocery Routing PWA, `B0144981` y ausencia de teléfono) y `generate-og.mjs` (genera `public/og-image.png` `1200×630` archivístico usando fuentes self-hosted de `out/`). |
+| `public/` | `profile.webp` (38 KB), `sergio-sanchez-cv-en.pdf` (~227 KB, 2 págs. A4 ATS), `sergio-sanchez-cv-es.pdf` (~238 KB, 2 págs. A4 ATS) y nuevo `og-image.png` (`1200×630`, 137 KB, estética Warm Putty + Archival Paper + Terracotta). |
 
 ### 2.3 Aplicaciones Fijas (6 Iconos) y Accesorios de Escritorio
 - **6 apps fijas en Escritorio, Dock y Grid Móvil `2×3`:**
@@ -66,7 +66,7 @@ Cualquier agente de investigación o implementación **DEBE** respetar estas reg
   3. **`Terminal — zsh (arm64)`** (`TerminalApp`): Shell oscuro cálido interactivo con historial `↑/↓`, `Tab`, y suite completa (`netops`, `spec sdd`, `cv`, `reader`, `desktop`, `about`, `control`, `open systems 01..04 [overview|arch|spec]`, `neofetch`, `cat systems/01..04`, `man sergio`, control de ventanas).
   4. **`Experience — Ledger`** (`ExperienceLedgerApp`): Libro de registro cronológico (Correos Telecom S.A., URJC, Action Live Madrid), `SKILL_DOMAINS[].summary`, idiomas/Cambridge C1 (`B0144981`), toolchain y enlaces directos a `CV.pdf` y `Thesis.spec`.
   5. **`Mail — New Dispatch`** (`ContactMailApp`): Compositor con plantillas editables por rol (`NetOps / Infra`, `AI Systems`, `Collaboration`) en EN/ES, `Copy Full Draft`, `Copy Address`, `LinkedIn` y `mailto:` con `subject` y `body`.
-  6. **`CV.pdf — Printable A4 Dossier`** (`CVDocumentApp` + `<PrintableCVDossier>`): Vista previa A4 bilingüe EN/ES (sin teléfono y excluyendo `SYS-04`), botón `Print / Save A4` (`@media print`) y descarga directa preparada para `/sergio-sanchez-cv-en.pdf` y `/sergio-sanchez-cv-es.pdf`.
+  6. **`CV.pdf — Printable A4 Dossier`** (`CVDocumentApp` + `<PrintableCVDossier>`): Vista previa A4 bilingüe EN/ES (sin teléfono; incluye `SYS-01`..`SYS-04` con `CityPom` en `SYS-03` por encima de `ComprisTranquis` en `SYS-04`), botón `Print / Save A4` (`@media print`) y descarga directa de `/sergio-sanchez-cv-en.pdf` y `/sergio-sanchez-cv-es.pdf`.
 - **Accesorios de Escritorio y Modo Lectura (sin añadir iconos al escritorio):**
   - `NetOps.mon` (topología 3 capas `SIMULATED TOPOLOGY · LOCAL TELEMETRY`), `Thesis.spec` (*Vibe Coding vs. SDD* + simulador determinista de Gate), `About SergioOS`, `Control Panel` y `Quick Reader Mode (#reader)`.
 
@@ -201,7 +201,7 @@ Antes de dar por terminada cualquier PR o tarea de implementación:
 - **Certificación:** **Cambridge English — Level 2 Certificate in ESOL International (First) - Grade A (CEFR Level C1)**, emitido en `06/2019`, ref. `B0144981`.
 
 ### 5.4 Inventario Completo de Skills y Lenguajes del CV
-- **Lenguajes y tecnologías concretas:** `Python`, `TypeScript`, `React.js`, `Next.js`, `Tailwind CSS`, `Cisco IOS`, `Linux`, `C`, `C++`, `Go`, `SQL`, `MATLAB`, `Airtable`, `Vite 5`, `Vitest`, `React Testing Library`, `Vercel CI/CD`, `Google OR-Tools (CP-SAT)`, `openpyxl`, `Pillow`, `Hermes Agent`.
+- **Lenguajes y tecnologías concretas:** `Python`, `TypeScript`, `React.js`, `Next.js`, `Three.js`, `Web Audio API`, `Tailwind CSS`, `Cisco IOS`, `Linux`, `C`, `C++`, `Go`, `SQL`, `MATLAB`, `Airtable`, `Vite 5`, `Vitest`, `React Testing Library`, `Vercel CI/CD`, `Google OR-Tools (CP-SAT)`, `openpyxl`, `Pillow`, `Hermes Agent`.
 - **Competencias de ingeniería:** Agentes de IA, Automatización, Spec-Driven Development (SDD), Scripting de bases de datos, Inteligencia artificial, Ciberseguridad, Desarrollo Full Stack, Ingeniería de Prompts, Ingeniería de Sistemas, Resolución de incidencias, Documentación técnica, Arquitectura de redes, Protocolos de comunicación, Sistemas distribuidos, Arquitectura cliente-servidor *(+ Primeros auxilios como formación complementaria)*.
 
 ### 5.5 Detalles Técnicos Adicionales de Proyectos (para Casos de Estudio / Diagramas)
@@ -215,19 +215,23 @@ Antes de dar por terminada cualquier PR o tarea de implementación:
   - Arquitectura neuro-simbólica: LLM extrae/valida JSON (disponibilidades, festivos, vacaciones, turnos fijos) → solver **Google OR-Tools CP-SAT** elimina alucinaciones aritméticas.
   - Optimización multiobjetivo: **restricciones duras** (cobertura, descansos, cierres consecutivos, elegibilidad y perfiles) + **>10 reglas blandas ponderadas** (rotaciones de fines de semana y cierres, balance horario mensual prorrateado, prioridad de horas extra/aperturas).
   - Flujo *human-in-the-loop*: historial persistente, archivado automático por retención, edición quirúrgica de borradores con auditoría de conflictos sin recalcular turnos no afectados, exportación automática a **Excel (`.xlsx`)** e **imagen (`.png`)**.
-- **`SYS-03` — Local-First Grocery Routing PWA (`03_grocery_routing.pwa`, demo: `https://compristranquis.vercel.app`):**
-  - PWA Mobile-First inspirada en Mercadona: **+750 productos en 21 pasillos**, solo muestra zonas con artículos pendientes.
-  - Local-First (`window.localStorage`, latencia cero), motor de clasificación lingüística determinista con normalización y aprendizaje adaptativo, UX/UI con una mano, pruebas unitarias e integración E2E con **Vitest** y **React Testing Library**, despliegue con **Vercel CI/CD**.
-- **`SYS-04` — Gamified Pomodoro City Builder (`04_pomodoro_builder.app`, demo: `https://citypom.netlify.app`):**
-  - **Decisión editorial confirmada:** Mantener **solo en `Systems — Finder`** y excluirlo del `CV.pdf` imprimible.
+- **`SYS-03` — CityPom — Procedural 3D Pomodoro Diorama (`03_citypom_diorama.3d`, demo: `https://citypom.vercel.app`, repo: `https://github.com/sersafer/citypom`):**
+  - Renovado completamente a v2: diorama 3D Pomodoro interactivo en **Next.js 16 + React 19 + TypeScript 5 + Three.js (`0.187`)** con geometría 3D y texturas Canvas 100% procedurales (cero assets 3D externos).
+  - 4 niveles de enfoque sin deriva (`15m`/`25m`/`50m`/`90m` + Vista Rápida), **40 barrios europeos procedurales 1:500** (10/nivel con rarezas y suerte por racha `2×/4×/6×`), isla flotante expansible (`3×3 → 5×5 → 7×7`) y restauración de ruinas (*Second Bloom*).
+  - Motor de topología por sockets `N/E/S/W` (avenidas, canales continuos, puentes de piedra, cul-de-sacs y cascadas en acantilado), **11 sinergias urbanas** con arcos 3D en vivo, **12 Cartas del Concejo**, **4 estaciones con clima 3D**, sintetizador **Web Audio API** sin dependencias, Atlas multi-isla (hasta 5 islas en `localStorage` v4 con migración), **Print Studio PNG `1600×1120`** e i18n `ES`/`EN`.
+  - **Priorizado por encima de ComprisTranquis** en `Systems — Finder`, `Quick Reader`, `CV.pdf` y ambos PDFs descargables (`EN`/`ES`).
+- **`SYS-04` — Local-First Grocery Routing PWA (`04_grocery_routing.pwa`, demo: `https://compristranquis.vercel.app`):**
+  - PWA compacta mobile-first: **+750 productos en 21 pasillos**, solo muestra zonas con artículos pendientes.
+  - Local-First (`window.localStorage`, latencia cero), motor determinista de clasificación lingüística NFD con aprendizaje adaptativo, pruebas con **Vitest** y **React Testing Library**, despliegue con **Vercel CI/CD**.
 
 ### 5.6 Decisiones Editoriales Confirmadas por Sergio
 - **Títulos laborales oficiales:** Mantener la versión web (`Network Operations Engineer (Intern)` y `Operations Coordinator`).
 - **Teléfono:** Mantenerlo **fuera** de la web pública y del CV público/imprimible.
-- **Visibilidad de `SYS-04`:** Solo en `Systems — Finder` (no en el `CV.pdf` imprimible).
+- **Visibilidad y prioridad de `SYS-03` (`CityPom`) y `SYS-04` (`ComprisTranquis`):**
+  - Ambos incluidos en `Systems — Finder`, `Quick Reader`, `CV.pdf` y los PDFs descargables (`EN`/`ES`), con **CityPom priorizado en `SYS-03`** por encima de **ComprisTranquis en `SYS-04`** (proyecto más pequeño).
 - **Naming oficial de `SYS-03` y `SYS-04`:**
-  - `SYS-03`: **Local-First Grocery Routing PWA** (`03_grocery_routing.pwa`), manteniendo URL `https://compristranquis.vercel.app`.
-  - `SYS-04`: **Gamified Pomodoro City Builder** (`04_pomodoro_builder.app`), manteniendo URL `https://citypom.netlify.app`.
+  - `SYS-03`: **CityPom — Procedural 3D Pomodoro Diorama** (`03_citypom_diorama.3d`), URL `https://citypom.vercel.app`, repo `https://github.com/sersafer/citypom`.
+  - `SYS-04`: **Local-First Grocery Routing PWA** (`04_grocery_routing.pwa`), URL `https://compristranquis.vercel.app`.
 
 ---
 
@@ -246,7 +250,7 @@ Antes de dar por terminada cualquier PR o tarea de implementación:
    - Cambia interfaz, `ReadMe.md`, `Systems`, `Experience`, `Mail`, `NetOps.mon`, `Thesis.spec`, `Quick Reader` y `CV.pdf`. Los comandos de Terminal se mantienen en inglés estándar.
 3. **Estrategia de `CV.pdf` (Doble Vía Bilingüe):**
    - Ventana `CV.pdf` alimentada por `portfolio.js` con hoja A4 `@media print` (`window.print()`) en el idioma activo (`EN` o `ES`), integrando Cambridge C1 (`B0144981`), idiomas, los 6 pilares de Correos Telecom, stack completo (`C`, `C++`, `Go`, `SQL`, `MATLAB`, etc.) y `SKILL_DOMAINS[].summary`.
-   - Descarga directa en 1 clic de PDFs estáticos pre-generados desde esa misma vista suiza: `public/sergio-sanchez-cv-en.pdf` y `public/sergio-sanchez-cv-es.pdf` (sin teléfono y excluyendo `SYS-04`).
+   - Descarga directa en 1 clic de PDFs estáticos pre-generados desde esa misma vista suiza: `public/sergio-sanchez-cv-en.pdf` y `public/sergio-sanchez-cv-es.pdf` (sin teléfono; incluye los 4 sistemas con `CityPom` en `SYS-03` por encima de `ComprisTranquis` en `SYS-04`).
 4. **Geometría Desktop (`1280×720` y `1440×900`), Sello Editorial Central y Post-it `NOTE.TXT` + Flecha:**
    - El fondo del escritorio incorpora un sello tipográfico suizo centrado (`Sergio Sánchez` en `Instrument Serif` + subtítulo bilingüe en `IBM Plex Mono`) que da presencia al escritorio incluso sin ventanas abiertas.
    - En carga inicial desktop, todas las ventanas arrancan cerradas bajo un velo oscuro (`bg-[#1C1B18]/52`, `pointer-events-none`) que deja iluminados únicamente el Post-it físico curvado `NOTE.TXT` (solo texto, situado en la zona superior centro-derecha junto a los iconos), una flecha SVG dibujada a mano que conecta el Post-it con el icono pulsante `ReadMe.md`/`Léeme.md` (`os-start-beacon` + sello `START`/`EMPIEZA`). Al abrir `ReadMe.md` o cualquier app, el velo, la flecha y el resaltado desaparecen automáticamente y `ReadMe.md` se abre en el lado izquierdo con `0 px` de solapamiento respecto a `NOTE.TXT` en `≥1024px`. En móvil (`<md`), el mismo Post-it de solo texto se sitúa sobre el grid `2×3` atenuando las 5 tarjetas secundarias hasta el primer toque.

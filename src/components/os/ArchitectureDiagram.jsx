@@ -469,7 +469,126 @@ export function ArchitectureDiagram({ project, labels }) {
               </>
             )}
 
-            {/* SYS-03 (FIG.04): Local-First Grocery Routing PWA */}
+            {/* SYS-03 (FIG.04): CityPom — Procedural 3D Pomodoro Diorama */}
+            {arch.diagramType === "citypom-3d" && (
+              <>
+                <line
+                  x1="126"
+                  y1="82"
+                  x2="146"
+                  y2="82"
+                  stroke="#1C1B18"
+                  strokeWidth="1.5"
+                  markerEnd={`url(#${markerId})`}
+                />
+                <line
+                  x1="262"
+                  y1="82"
+                  x2="282"
+                  y2="82"
+                  stroke="#C24E27"
+                  strokeWidth="1.5"
+                  markerEnd={`url(#${accentMarkerId})`}
+                />
+                <line
+                  x1="398"
+                  y1="82"
+                  x2="418"
+                  y2="82"
+                  stroke="#1C1B18"
+                  strokeWidth="1.5"
+                  markerEnd={`url(#${markerId})`}
+                />
+
+                {/* Charter & Harmony Progression Feedback Loop N4 -> N1 */}
+                <path
+                  d="M 474 112 V 162 H 69 V 114"
+                  fill="none"
+                  stroke="#C24E27"
+                  strokeWidth="1.4"
+                  strokeDasharray="4 2.5"
+                  markerEnd={`url(#${accentMarkerId})`}
+                />
+                <rect
+                  x="156"
+                  y="152"
+                  width="228"
+                  height="18"
+                  fill="#FAF8F3"
+                  stroke="#C24E27"
+                  strokeWidth="1"
+                />
+                <text
+                  x="270"
+                  y="164"
+                  textAnchor="middle"
+                  fill="#C24E27"
+                  fontSize="7.5"
+                  fontWeight="600"
+                  fontFamily="var(--font-os-mono), ui-monospace, monospace"
+                >
+                  CHARTERS · HARMONY · STREAK LUCK LOOP
+                </text>
+
+                <text
+                  x="270"
+                  y="36"
+                  textAnchor="middle"
+                  fill="#57544B"
+                  fontSize="7.5"
+                  fontFamily="var(--font-os-mono), ui-monospace, monospace"
+                >
+                  PROCEDURAL THREE.JS PIPELINE · ZERO EXTERNAL ASSETS
+                </text>
+
+                <DiagramNode
+                  node={nodeMap.timer}
+                  x={12}
+                  y={52}
+                  w={114}
+                  h={58}
+                  selected={activeNode.id === "timer"}
+                  hovered={hoveredId === "timer"}
+                  onSelect={handleSelect}
+                  onHover={setHoveredId}
+                />
+                <DiagramNode
+                  node={nodeMap.topology}
+                  x={148}
+                  y={52}
+                  w={114}
+                  h={58}
+                  selected={activeNode.id === "topology"}
+                  hovered={hoveredId === "topology"}
+                  onSelect={handleSelect}
+                  onHover={setHoveredId}
+                />
+                <DiagramNode
+                  node={nodeMap.diorama}
+                  x={284}
+                  y={52}
+                  w={114}
+                  h={58}
+                  selected={activeNode.id === "diorama"}
+                  hovered={hoveredId === "diorama"}
+                  onSelect={handleSelect}
+                  onHover={setHoveredId}
+                />
+                <DiagramNode
+                  node={nodeMap.atlas}
+                  x={420}
+                  y={52}
+                  w={110}
+                  h={58}
+                  selected={activeNode.id === "atlas"}
+                  hovered={hoveredId === "atlas"}
+                  onSelect={handleSelect}
+                  onHover={setHoveredId}
+                />
+              </>
+            )}
+
+            {/* SYS-04 (FIG.05): Local-First Grocery Routing PWA */}
             {arch.diagramType === "compristranquis-local" && (
               <>
                 <line
@@ -582,93 +701,6 @@ export function ArchitectureDiagram({ project, labels }) {
                   h={58}
                   selected={activeNode.id === "storage"}
                   hovered={hoveredId === "storage"}
-                  onSelect={handleSelect}
-                  onHover={setHoveredId}
-                />
-              </>
-            )}
-
-            {/* SYS-04 (FIG.05): Gamified Pomodoro City Builder */}
-            {arch.diagramType === "citypom-loop" && (
-              <>
-                <line
-                  x1="168"
-                  y1="86"
-                  x2="196"
-                  y2="86"
-                  stroke="#1C1B18"
-                  strokeWidth="1.5"
-                  markerEnd={`url(#${markerId})`}
-                />
-                <line
-                  x1="342"
-                  y1="86"
-                  x2="370"
-                  y2="86"
-                  stroke="#C24E27"
-                  strokeWidth="1.5"
-                  markerEnd={`url(#${accentMarkerId})`}
-                />
-                {/* Cycle return loop N3 -> N1 */}
-                <path
-                  d="M 444 116 V 162 H 94 V 118"
-                  fill="none"
-                  stroke="#1C1B18"
-                  strokeWidth="1.4"
-                  strokeDasharray="4 2.5"
-                  markerEnd={`url(#${markerId})`}
-                />
-                <rect
-                  x="184"
-                  y="152"
-                  width="172"
-                  height="18"
-                  fill="#FAF8F3"
-                  stroke="#1C1B18"
-                  strokeWidth="1"
-                />
-                <text
-                  x="270"
-                  y="164"
-                  textAnchor="middle"
-                  fill="#1C1B18"
-                  fontSize="7.5"
-                  fontWeight="600"
-                  fontFamily="var(--font-os-mono), ui-monospace, monospace"
-                >
-                  PROPORTIONAL REST &amp; NEXT CYCLE
-                </text>
-
-                <DiagramNode
-                  node={nodeMap.timer}
-                  x={22}
-                  y={56}
-                  w={146}
-                  h={58}
-                  selected={activeNode.id === "timer"}
-                  hovered={hoveredId === "timer"}
-                  onSelect={handleSelect}
-                  onHover={setHoveredId}
-                />
-                <DiagramNode
-                  node={nodeMap.rules}
-                  x={198}
-                  y={56}
-                  w={144}
-                  h={58}
-                  selected={activeNode.id === "rules"}
-                  hovered={hoveredId === "rules"}
-                  onSelect={handleSelect}
-                  onHover={setHoveredId}
-                />
-                <DiagramNode
-                  node={nodeMap.renderer}
-                  x={372}
-                  y={56}
-                  w={146}
-                  h={58}
-                  selected={activeNode.id === "renderer"}
-                  hovered={hoveredId === "renderer"}
                   onSelect={handleSelect}
                   onHover={setHoveredId}
                 />

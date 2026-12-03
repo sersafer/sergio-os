@@ -14,7 +14,7 @@ const monoStyle = {
 
 /* ============================================================================
    1. PrintableCVDossier — 1-Column ATS-Friendly Swiss Editorial A4 Sheet
-      Strictly excludes phone number and SYS-04 (projects.filter(p => p.includeInCv))
+      Strictly excludes phone number; renders projects.filter(p => p.includeInCv)
    ============================================================================ */
 export function PrintableCVDossier({ data, isPrintRoot = false }) {
   const locale = data || getPortfolioData("en");
@@ -159,7 +159,7 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
         </div>
       </section>
 
-      {/* 03 // SELECTED ENGINEERING SYSTEMS (SYS-01..SYS-03 only, excludes SYS-04) */}
+      {/* 03 // SELECTED ENGINEERING SYSTEMS (SYS-01..SYS-04, CityPom prioritized over ComprisTranquis) */}
       <section className="pt-4 pb-3 print:pt-3 print:pb-2.5 border-b border-[#1C1B18]/20 space-y-3 print:space-y-2">
         <h3
           style={monoStyle}
@@ -210,6 +210,19 @@ export function PrintableCVDossier({ data, isPrintRoot = false }) {
                     <span>{t.privateLabel}</span>
                   </>
                 )}
+                {project.github ? (
+                  <>
+                    <span>|</span>
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#1C1B18] underline underline-offset-2"
+                    >
+                      GitHub: {project.github.replace(/^https?:\/\//, "")}
+                    </a>
+                  </>
+                ) : null}
               </div>
             </div>
           ))}
@@ -649,6 +662,18 @@ export function QuickReaderView({
                           className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#C24E27] text-[#FAF8F3] text-[10.5px] hover:bg-[#1C1B18] transition-colors"
                         >
                           <span>{ui.systems.openLive}</span>
+                          <ArrowUpRight size={11} />
+                        </a>
+                      )}
+                      {p.github && (
+                        <a
+                          href={p.github}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={monoStyle}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#1C1B18] bg-[#FAF8F3] text-[#1C1B18] text-[10.5px] hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors"
+                        >
+                          <span>GitHub</span>
                           <ArrowUpRight size={11} />
                         </a>
                       )}

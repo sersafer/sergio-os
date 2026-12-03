@@ -7,6 +7,8 @@ export const ENGINEERING_STACK = [
   "TypeScript",
   "React.js",
   "Next.js",
+  "Three.js",
+  "Web Audio API",
   "Tailwind CSS",
   "Cisco IOS",
   "Linux",
@@ -78,6 +80,19 @@ const ASCII_DIAGRAMS = {
     "                |                                       +---------------+",
     "                +---> [.xlsx openpyxl]   +---> [.png Pillow]",
   ],
+  citypom: [
+    "  [Drift-Free Timer · 4 Tiers]  15m/25m/50m/90m + Streak + Ruin Loop",
+    "          |",
+    "          v",
+    "  +-----------------------------+     +------------------------------+",
+    "  | N/E/S/W Socket Topology     | --> | 11 Spatial Synergies &       |",
+    "  | 40 Blocks · 3x3 -> 5x5 ->7x7|     | 12 Council Charters (3D Arcs)|",
+    "  +--------------+--------------+     +--------------+---------------+",
+    "                 |                                   |",
+    "                 v                                   v",
+    "    [Three.js Procedural 3D]            [5-Island localStorage v4]",
+    "    4 Seasons · Weather · Web Audio     1600x1120 PNG Print Studio",
+  ],
   compristranquis: [
     "  [One-Hand Mobile UI]  Item input (voice / text)",
     "          |",
@@ -90,16 +105,6 @@ const ASCII_DIAGRAMS = {
     "                   v                                     v",
     "        [window.localStorage]                 [Active-Only Route View]",
     "        Zero latency · Offline                Verified: Vitest + RTL",
-  ],
-  citypom: [
-    "  [Focus Timer Session]  Configurable Pomodoro + proportional rest",
-    "          |",
-    "          +---(completed)---> [Unlock Isometric Tile on Selectable Grid]",
-    "          |",
-    "          +---(abandoned)---> [Apply Failure Penalty to District]",
-    "          |",
-    "          v",
-    "  [localStorage Persistence] ---> [AI Aerial City View · Next.js App]",
   ],
 };
 
@@ -122,23 +127,23 @@ const SYSTEM_FILE_META = {
     rev: "2.1",
     host: "LINUX-VPS",
   },
-  compristranquis: {
-    filename: "03_grocery_routing.pwa",
+  citypom: {
+    filename: "03_citypom_diorama.3d",
     cat: "web",
-    size: "LIVE",
+    size: "3D",
     figure: "FIG.04",
     includeInCv: true,
-    rev: "1.8",
-    host: "VERCEL-PWA",
+    rev: "2.0",
+    host: "VERCEL-3D",
   },
-  citypom: {
-    filename: "04_pomodoro_builder.app",
+  compristranquis: {
+    filename: "04_grocery_routing.pwa",
     cat: "web",
     size: "LIVE",
     figure: "FIG.05",
-    includeInCv: false,
-    rev: "1.3",
-    host: "NETLIFY-WEB",
+    includeInCv: true,
+    rev: "1.8",
+    host: "VERCEL-PWA",
   },
 };
 
@@ -196,12 +201,41 @@ const SPEC_CONTRACTS = {
   }
 }`,
   },
+  citypom: {
+    format: "JSON",
+    filename: "citypom_diorama_contract.json",
+    snippet: `{
+  "spec_version": "2.0",
+  "system_id": "SYS-03",
+  "stack": ["Next.js 16", "React 19", "TypeScript 5", "Three.js 0.187"],
+  "focus_engine": {
+    "tiers": ["15m:micro", "25m:standard", "50m:deep", "90m:hyper"],
+    "timing": "unix-ms-drift-free-segments",
+    "mechanics": ["streak_luck_2x_4x_6x", "ruin_second_bloom_redemption"]
+  },
+  "topology_and_synergies": {
+    "procedural_neighborhoods": 40,
+    "sockets": ["N", "E", "S", "W"],
+    "edge_resolutions": ["road-link", "water-link", "bridge", "waterfall", "culdesac"],
+    "grid_expansion": ["3x3", "5x5", "7x7"],
+    "urban_synergies": 11,
+    "council_charters": 12
+  },
+  "renderer_and_persistence": {
+    "assets": "100%-procedural-threejs-and-canvas-textures",
+    "atmosphere": ["4-seasons", "live-3d-weather", "auto-day-cycle", "web-audio-synth"],
+    "atlas": { "max_islands": 5, "storage": "localStorage-schema-v4" },
+    "print_studio": "1600x1120-png-gallery-plates",
+    "locales": ["en", "es"]
+  }
+}`,
+  },
   compristranquis: {
     format: "JSON",
     filename: "nfd_classifier_invariants.json",
     snippet: `{
   "spec_version": "1.8",
-  "system_id": "SYS-03",
+  "system_id": "SYS-04",
   "topology": {
     "aisles": 21,
     "catalog_skus": "750+",
@@ -218,27 +252,6 @@ const SPEC_CONTRACTS = {
     "latency_ms": 0
   },
   "verification": ["Vitest", "React Testing Library", "Vercel CI/CD"]
-}`,
-  },
-  citypom: {
-    format: "JSON",
-    filename: "citypom_state_contract.json",
-    snippet: `{
-  "spec_version": "1.3",
-  "system_id": "SYS-04",
-  "timer_engine": {
-    "mode": "configurable-pomodoro",
-    "proportional_rest": true
-  },
-  "session_rules": {
-    "on_complete": "unlock_isometric_district_tile",
-    "on_abandon": "apply_deterministic_district_penalty"
-  },
-  "persistence": {
-    "storage": "window.localStorage",
-    "selectable_grid_sizes": true,
-    "aerial_city_view": "ai-rendered-snapshot"
-  }
 }`,
   },
 };
@@ -559,14 +572,100 @@ export const PORTFOLIO_LOCALES = {
         github: null,
       },
       {
-        id: "compristranquis",
+        id: "citypom",
         code: "SYS-03",
+        ...SYSTEM_FILE_META["citypom"],
+        name: "CityPom — Procedural 3D Pomodoro Diorama",
+        tagline: "Interactive Three.js Floating-Island Focus Builder (40 Procedural Blocks)",
+        environment: "Live 3D App · Three.js",
+        description:
+          "Interactive 3D Pomodoro diorama built with Next.js 16, React 19, TypeScript 5, and Three.js (zero external 3D assets). Every completed focus tier (15m/25m/50m/90m) drafts from 40 procedural 1:500 European neighborhoods onto an expanding floating island (3×3→5×5→7×7). Engineered an N/E/S/W socket topology solver (auto-oriented avenues, canals, arched bridges, cliffside waterfalls), 11 multi-neighbor urban synergies with live 3D arcs, 12 Council Charters, 4 seasons with live 3D weather, zero-dependency Web Audio synthesizer, 5-island localStorage v4 migration, 1600×1120 PNG Print Studio, and ES/EN i18n.",
+        caseStudy: {
+          problem:
+            "Standard focus timers feel disposable and lack deep visual progression, spatial strategy, or lasting memory of what each deep-work session produced.",
+          decision:
+            "Engineered a 100% procedural Three.js diorama backed by a drift-free Pomodoro state machine, an N/E/S/W socket topology solver, 11 urban synergy rules, and a zero-dependency Web Audio soundscape.",
+          constraints:
+            "Zero external 3D models or backend APIs, smooth GPU resource disposal across live rebuilds, multi-island schema migration in localStorage, and instant high-res PNG capture.",
+          outcome:
+            "Live bilingual (ES/EN) 3D focus workstation on Vercel featuring 40 handcrafted procedural blocks, 4 seasons with live weather, 12 Council Charters, and a native 1600×1120 Print Studio.",
+        },
+        architecture: {
+          figureCode: "FIG.04",
+          diagramType: "citypom-3d",
+          defaultNodeId: "topology",
+          nodes: [
+            {
+              id: "timer",
+              code: "N1",
+              label: "Focus Engine",
+              sublabel: "4 Tiers · Streak Luck",
+              role: "Runs drift-free Unix-ms Pomodoro tiers (15m–90m + Quick Preview), streak rarity boosts (2×/4×/6×), live scaffolding progress, and Second Bloom ruin restoration.",
+              protocol: "TypeScript State Machine",
+              guarantee: "Accurate segment accounting across pauses and tab backgrounding",
+              accent: false,
+            },
+            {
+              id: "topology",
+              code: "N2",
+              label: "Socket Topology",
+              sublabel: "40 Blocks · 11 Synergies",
+              role: "Resolves N/E/S/W road/water/park sockets with auto-orientation (or manual R rotation) into bridges, canals, cul-de-sacs, and waterfalls while evaluating 11 spatial synergies.",
+              protocol: "Adjacency Solver · BFS Graph",
+              guarantee: "Deterministic seamless urban geometry on 3×3→5×5→7×7 grids",
+              accent: true,
+            },
+            {
+              id: "diorama",
+              code: "N3",
+              label: "Three.js 3D Engine",
+              sublabel: "Procedural · Weather · Audio",
+              role: "Synthesizes 40 architectural meshes and dynamic canvas textures at runtime with 4 seasons, live 3D weather particles, lighting moods, and a procedural Web Audio synth.",
+              protocol: "Three.js 0.187 · Web Audio API",
+              guarantee: "Zero external 3D/audio assets with clean GPU geometry disposal",
+              accent: false,
+            },
+            {
+              id: "atlas",
+              code: "N4",
+              label: "Atlas & Print Studio",
+              sublabel: "5 Islands · 1600×1120 PNG",
+              role: "Manages up to 5 local islands with schema-v4 migration, 12 Council Charters, Chronicle camera glides, ES/EN localization, and native 1600×1120 Gallery Plate exports.",
+              protocol: "localStorage v4 · WebGL Capture",
+              guarantee: "100% client-side ownership with zero account friction",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.citypom,
+        invariants: [
+          "100% procedural Three.js 3D geometry, dynamic canvas textures, and Web Audio soundscape with zero external assets.",
+          "N/E/S/W socket topology engine automatically stitches avenues, canals, stone bridges, and cliffside waterfalls across 40 neighborhoods.",
+          "11 multi-neighbor urban synergies with live 3D arcs, 12 Council Charters, 4 seasons, and 5-island localStorage v4 persistence.",
+        ],
+        asciiDiagram: ASCII_DIAGRAMS["citypom"],
+        tags: [
+          "Next.js 16",
+          "React 19",
+          "TypeScript 5",
+          "Three.js",
+          "Web Audio API",
+          "Topology Engine",
+          "localStorage v4",
+          "ES/EN",
+        ],
+        demo: "https://citypom.vercel.app",
+        github: "https://github.com/sersafer/citypom",
+      },
+      {
+        id: "compristranquis",
+        code: "SYS-04",
         ...SYSTEM_FILE_META["compristranquis"],
         name: "Local-First Grocery Routing PWA",
-        tagline: "Mobile-First Supermarket Aisle Router (+750 Products / 21 Aisles)",
+        tagline: "Compact Offline Supermarket Aisle Router (+750 SKUs / 21 Aisles)",
         environment: "Live PWA · Offline-First",
         description:
-          "Mobile-first Progressive Web App inspired by Mercadona store layouts: maps +750 products across 21 aisles and dynamically renders only sections with pending items. Built on a Local-First architecture (window.localStorage, zero latency, full offline supermarket reliability), a deterministic client-side linguistic classifier with NFD normalization and adaptive learning, one-handed thumb ergonomics, unit & E2E integration tests with Vitest and React Testing Library, and Vercel CI/CD.",
+          "Lightweight mobile-first PWA mapping +750 supermarket items across 21 physical aisles, rendering only sections with pending products. Uses a deterministic NFD linguistic classifier with adaptive correction memory, zero-latency localStorage persistence, and automated Vitest + React Testing Library checks on Vercel CI/CD.",
         caseStudy: {
           problem:
             "Generic checklist apps fail inside supermarkets with poor cell reception and ignore physical aisle order, causing constant backtracking.",
@@ -575,10 +674,10 @@ export const PORTFOLIO_LOCALES = {
           constraints:
             "Zero network dependency at checkout/aisles, sub-millisecond input classification, and one-handed thumb ergonomics.",
           outcome:
-            "Live production PWA showing only active aisles with adaptive user-correction learning, verified via Vitest and React Testing Library.",
+            "Compact live PWA showing only active aisles with adaptive user-correction learning, verified via Vitest and React Testing Library.",
         },
         architecture: {
-          figureCode: "FIG.04",
+          figureCode: "FIG.05",
           diagramType: "compristranquis-local",
           defaultNodeId: "classifier",
           nodes: [
@@ -644,78 +743,6 @@ export const PORTFOLIO_LOCALES = {
         demo: "https://compristranquis.vercel.app",
         github: null,
       },
-      {
-        id: "citypom",
-        code: "SYS-04",
-        ...SYSTEM_FILE_META["citypom"],
-        name: "Gamified Pomodoro City Builder",
-        tagline: "Isometric Focus Timer & Persistent District Builder",
-        environment: "Live Web App · Next.js",
-        description:
-          "Gamified Pomodoro focus timer that rewards every completed deep-work session with isometric city buildings. Supports selectable grid sizes, proportional rest period suggestions, session-failure penalties, local state persistence, and AI aerial city rendering.",
-        caseStudy: {
-          problem:
-            "Standard focus timers lack tangible visual progression or accountability when deep-work sessions are abandoned early.",
-          decision:
-            "Coupled a configurable Pomodoro state machine with an isometric tile district renderer and deterministic reward/penalty transitions.",
-          constraints:
-            "Pure client-side persistence across selectable grid dimensions with proportional rest intervals and zero account friction.",
-          outcome:
-            "Live Next.js focus app turning completed sessions into persistent isometric districts with AI aerial city snapshots.",
-        },
-        architecture: {
-          figureCode: "FIG.05",
-          diagramType: "citypom-loop",
-          defaultNodeId: "rules",
-          nodes: [
-            {
-              id: "timer",
-              code: "N1",
-              label: "Focus Timer",
-              sublabel: "Proportional Rest",
-              role: "Runs configurable deep-work intervals and calculates proportional break durations automatically.",
-              protocol: "Next.js App Router · TS State",
-              guarantee: "Accurate interval pacing with clear session lifecycle",
-              accent: false,
-            },
-            {
-              id: "rules",
-              code: "N2",
-              label: "Session Rules",
-              sublabel: "Reward vs. Penalty",
-              role: "Evaluates session completion to unlock isometric tiles or applies deterministic district penalties on abandonment.",
-              protocol: "Deterministic State Machine",
-              guarantee: "Consistent progression rules across every focus cycle",
-              accent: true,
-            },
-            {
-              id: "renderer",
-              code: "N3",
-              label: "Isometric City",
-              sublabel: "Grid + localStorage",
-              role: "Renders selectable isometric grids, persists district history locally, and generates AI aerial city views.",
-              protocol: "window.localStorage · Tailwind CSS",
-              guarantee: "Instant local state recovery between study sessions",
-              accent: false,
-            },
-          ],
-        },
-        specContract: SPEC_CONTRACTS.citypom,
-        invariants: [
-          "Deterministic session-to-tile progression with proportional rest intervals and abandonment penalties.",
-          "Client-side localStorage persistence across selectable isometric grid dimensions.",
-        ],
-        asciiDiagram: ASCII_DIAGRAMS["citypom"],
-        tags: [
-          "Next.js",
-          "TypeScript",
-          "localStorage",
-          "App Router",
-          "Tailwind CSS",
-        ],
-        demo: "https://citypom.netlify.app",
-        github: null,
-      },
     ],
     netopsLayers: [
       {
@@ -746,7 +773,7 @@ export const PORTFOLIO_LOCALES = {
         title: "Deterministic AI & Local-First Apps",
         status: "OPTIMAL",
         meter: 10,
-        summary: "OR-Tools CP-SAT · Grocery Routing PWA · City Builder",
+        summary: "OR-Tools CP-SAT · CityPom 3D Engine · Grocery PWA",
         targetApp: "systems",
         targetProjectId: "ortools-shift-planner",
         targetTab: "architecture",
@@ -1018,7 +1045,7 @@ invariants:
         downloadEn: "Download PDF (EN)",
         downloadEs: "Download PDF (ES)",
         printA4: "Print / Save A4",
-        atsHint: "1-Column ATS A4 · Excludes Phone & SYS-04",
+        atsHint: "1-Column ATS A4 · Excludes Personal Phone",
         sections: {
           profile: "01 // PROFILE",
           experience: "02 // EXPERIENCE & EDUCATION",
@@ -1464,14 +1491,100 @@ invariants:
         github: null,
       },
       {
-        id: "compristranquis",
+        id: "citypom",
         code: "SYS-03",
+        ...SYSTEM_FILE_META["citypom"],
+        name: "CityPom — Diorama 3D Pomodoro Procedural",
+        tagline: "Constructor Interactivo 3D en Three.js por Sesiones de Enfoque (40 Barrios)",
+        environment: "App 3D Live · Three.js",
+        description:
+          "Diorama 3D Pomodoro interactivo construido con Next.js 16, React 19, TypeScript 5 y Three.js (cero assets 3D externos). Cada nivel de enfoque completado (15m/25m/50m/90m) genera propuestas entre 40 barrios europeos procedurales 1:500 sobre una isla flotante expansible (3×3→5×5→7×7). Incluye motor de topología por sockets N/E/S/O (avenidas, canales, puentes de piedra y cascadas en acantilado), 11 sinergias urbanas con arcos 3D en vivo, 12 Cartas del Concejo, 4 estaciones con clima 3D, sintetizador Web Audio sin dependencias, 5 islas locales (localStorage v4), Print Studio PNG 1600×1120 e i18n ES/EN.",
+        caseStudy: {
+          problem:
+            "Los temporizadores de enfoque clásicos resultan desechables y carecen de progresión visual rica, estrategia espacial o memoria tangible del trabajo realizado.",
+          decision:
+            "Diseñar un diorama 3D 100% procedural en Three.js acoplado a una máquina de estados Pomodoro sin deriva, un solver de topología N/E/S/O, 11 sinergias urbanas y síntesis Web Audio.",
+          constraints:
+            "Cero modelos 3D externos ni APIs de backend, liberación limpia de recursos GPU en reconstrucciones en vivo, migración de esquema multi-isla en localStorage y exportación PNG en alta resolución.",
+          outcome:
+            "Estación de enfoque 3D bilingüe (ES/EN) en producción en Vercel con 40 barrios procedurales, 4 estaciones con clima animado, 12 Cartas del Concejo y Print Studio 1600×1120.",
+        },
+        architecture: {
+          figureCode: "FIG.04",
+          diagramType: "citypom-3d",
+          defaultNodeId: "topology",
+          nodes: [
+            {
+              id: "timer",
+              code: "N1",
+              label: "Motor de Enfoque",
+              sublabel: "4 Niveles · Racha",
+              role: "Gestiona bloques Pomodoro sin deriva en Unix-ms (15m–90m + Vista Rápida), suerte por racha (2×/4×/6×), andamiaje 3D en tiempo real y restauración de ruinas Second Bloom.",
+              protocol: "Máquina de Estados TS",
+              guarantee: "Conteo exacto por segmentos ante pausas y pestañas en segundo plano",
+              accent: false,
+            },
+            {
+              id: "topology",
+              code: "N2",
+              label: "Topología Sockets",
+              sublabel: "40 Bloques · 11 Sinergias",
+              role: "Resuelve sockets N/E/S/O (vía/agua/parque) con auto-orientación (o giro manual R) en puentes, canales, cul-de-sacs y cascadas mientras evalúa 11 sinergias espaciales.",
+              protocol: "Solver Adyacencia · Grafo BFS",
+              guarantee: "Geometría urbana continua y determinista en 3×3→5×5→7×7",
+              accent: true,
+            },
+            {
+              id: "diorama",
+              code: "N3",
+              label: "Motor 3D Three.js",
+              sublabel: "Procedural · Clima · Audio",
+              role: "Sintetiza 40 mallas arquitectónicas y texturas Canvas dinámicas en ejecución con 4 estaciones, clima 3D en vivo, ciclos de luz y sintetizador Web Audio procedural.",
+              protocol: "Three.js 0.187 · Web Audio API",
+              guarantee: "Cero assets 3D/audio externos con limpieza determinista de GPU",
+              accent: false,
+            },
+            {
+              id: "atlas",
+              code: "N4",
+              label: "Atlas y Print Studio",
+              sublabel: "5 Islas · PNG 1600×1120",
+              role: "Administra hasta 5 islas locales con migración de esquema v4, 12 Cartas del Concejo, vuelos de cámara desde la Crónica, localización ES/EN y láminas PNG 1600×1120.",
+              protocol: "localStorage v4 · Captura WebGL",
+              guarantee: "Propiedad 100% en cliente sin cuentas ni fricción de registro",
+              accent: false,
+            },
+          ],
+        },
+        specContract: SPEC_CONTRACTS.citypom,
+        invariants: [
+          "Geometría 3D en Three.js, texturas Canvas y paisajes sonoros Web Audio 100% procedurales sin assets externos.",
+          "Motor de topología N/E/S/O que enlaza automáticamente avenidas, canales, puentes de piedra y cascadas en 40 barrios.",
+          "11 sinergias espaciales con arcos 3D en vivo, 12 Cartas del Concejo, 4 estaciones y persistencia de 5 islas en localStorage v4.",
+        ],
+        asciiDiagram: ASCII_DIAGRAMS["citypom"],
+        tags: [
+          "Next.js 16",
+          "React 19",
+          "TypeScript 5",
+          "Three.js",
+          "Web Audio API",
+          "Motor Topología",
+          "localStorage v4",
+          "ES/EN",
+        ],
+        demo: "https://citypom.vercel.app",
+        github: "https://github.com/sersafer/citypom",
+      },
+      {
+        id: "compristranquis",
+        code: "SYS-04",
         ...SYSTEM_FILE_META["compristranquis"],
         name: "Local-First Grocery Routing PWA",
-        tagline: "PWA Mobile-First de Rutado de Supermercado (+750 Productos / 21 Pasillos)",
+        tagline: "PWA Compacta Offline de Rutado en Supermercado (+750 SKUs / 21 Pasillos)",
         environment: "PWA Live · Offline-First",
         description:
-          "PWA Mobile-First inspirada en la topología de Mercadona: cataloga más de 750 productos en 21 pasillos y muestra únicamente las zonas con artículos pendientes. Diseñada con arquitectura Local-First (window.localStorage, latencia cero y uso offline garantizado), motor determinista de clasificación lingüística con normalización NFD y aprendizaje adaptativo, UX/UI pensada para una mano, pruebas unitarias e integración E2E con Vitest y React Testing Library, y despliegue con Vercel CI/CD.",
+          "PWA ligera mobile-first que ordena +750 productos de supermercado en 21 pasillos físicos mostrando solo secciones con pendientes. Emplea un clasificador lingüístico determinista NFD con aprendizaje adaptativo, persistencia localStorage de latencia cero y pruebas automatizadas con Vitest y React Testing Library en Vercel CI/CD.",
         caseStudy: {
           problem:
             "Las listas genéricas fallan dentro de supermercados con mala cobertura e ignoran el orden físico de pasillos, obligando a volver atrás.",
@@ -1480,10 +1593,10 @@ invariants:
           constraints:
             "Cero dependencia de red en pasillos/caja, clasificación instantánea sub-milisegundo y ergonomía para usar con una sola mano.",
           outcome:
-            "PWA en producción que solo muestra pasillos activos con aprendizaje adaptativo por corrección, verificada con Vitest y React Testing Library.",
+            "PWA compacta en producción que solo muestra pasillos activos con aprendizaje adaptativo por corrección, verificada con Vitest y React Testing Library.",
         },
         architecture: {
-          figureCode: "FIG.04",
+          figureCode: "FIG.05",
           diagramType: "compristranquis-local",
           defaultNodeId: "classifier",
           nodes: [
@@ -1549,78 +1662,6 @@ invariants:
         demo: "https://compristranquis.vercel.app",
         github: null,
       },
-      {
-        id: "citypom",
-        code: "SYS-04",
-        ...SYSTEM_FILE_META["citypom"],
-        name: "Gamified Pomodoro City Builder",
-        tagline: "Temporizador Pomodoro Isométrico y Constructor de Ciudad",
-        environment: "App Web Live · Next.js",
-        description:
-          "Temporizador Pomodoro gamificado que recompensa cada sesión de enfoque completada con edificios isométricos. Incorpora tamaños de cuadrícula seleccionables, descansos proporcionales sugeridos, penalizaciones por abandono, persistencia local de estado y vista aérea generada con IA.",
-        caseStudy: {
-          problem:
-            "Los temporizadores de enfoque clásicos carecen de progresión visual tangible y de penalización clara ante abandonos prematuros.",
-          decision:
-            "Acoplar una máquina de estados Pomodoro configurable con un renderizador de distritos isométricos y transiciones deterministas.",
-          constraints:
-            "Persistencia 100% en cliente sobre cuadrículas seleccionables, descansos proporcionales y cero fricción de registro.",
-          outcome:
-            "App web live en Next.js que convierte sesiones completadas en distritos isométricos persistentes con vista aérea generada por IA.",
-        },
-        architecture: {
-          figureCode: "FIG.05",
-          diagramType: "citypom-loop",
-          defaultNodeId: "rules",
-          nodes: [
-            {
-              id: "timer",
-              code: "N1",
-              label: "Motor Pomodoro",
-              sublabel: "Descanso Proporcional",
-              role: "Ejecuta bloques de enfoque configurables y calcula pausas proporcionales de forma automática.",
-              protocol: "Next.js App Router · Estado TS",
-              guarantee: "Ciclo de sesión preciso y estados trazables",
-              accent: false,
-            },
-            {
-              id: "rules",
-              code: "N2",
-              label: "Reglas de Sesión",
-              sublabel: "Recompensa / Castigo",
-              role: "Desbloquea edificios isométricos al completar sesiones o aplica penalizaciones deterministas por abandono.",
-              protocol: "Máquina de Estados Determinista",
-              guarantee: "Progresión consistente en cada ciclo de enfoque",
-              accent: true,
-            },
-            {
-              id: "renderer",
-              code: "N3",
-              label: "Ciudad Isométrica",
-              sublabel: "Grid + localStorage",
-              role: "Renderiza cuadrículas isométricas seleccionables, persiste el historial local y genera vistas aéreas con IA.",
-              protocol: "window.localStorage · Tailwind CSS",
-              guarantee: "Recuperación instantánea del distrito entre sesiones",
-              accent: false,
-            },
-          ],
-        },
-        specContract: SPEC_CONTRACTS.citypom,
-        invariants: [
-          "Progresión determinista por sesión con descansos proporcionales y penalización por abandono.",
-          "Persistencia local de estado en cliente sobre cuadrículas isométricas configurables.",
-        ],
-        asciiDiagram: ASCII_DIAGRAMS["citypom"],
-        tags: [
-          "Next.js",
-          "TypeScript",
-          "localStorage",
-          "App Router",
-          "Tailwind CSS",
-        ],
-        demo: "https://citypom.netlify.app",
-        github: null,
-      },
     ],
     netopsLayers: [
       {
@@ -1651,7 +1692,7 @@ invariants:
         title: "IA Determinista y Apps Local-First",
         status: "ÓPTIMO",
         meter: 10,
-        summary: "OR-Tools CP-SAT · Grocery Routing PWA · City Builder",
+        summary: "OR-Tools CP-SAT · CityPom 3D Engine · Grocery PWA",
         targetApp: "systems",
         targetProjectId: "ortools-shift-planner",
         targetTab: "architecture",
@@ -1923,7 +1964,7 @@ invariants:
         downloadEn: "Descargar PDF (EN)",
         downloadEs: "Descargar PDF (ES)",
         printA4: "Imprimir / Guardar A4",
-        atsHint: "A4 1 Columna ATS · Sin Teléfono ni SYS-04",
+        atsHint: "A4 1 Columna ATS · Sin Teléfono Personal",
         sections: {
           profile: "01 // PERFIL",
           experience: "02 // EXPERIENCIA Y FORMACIÓN",

@@ -431,16 +431,32 @@ export function SystemsFinderApp({
                     </p>
                   </div>
 
-                  {project.demo ? (
-                    <a
-                      href={project.demo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#C24E27] text-[#FAF8F3] text-xs font-medium hover:bg-[#1C1B18] transition-colors shrink-0"
-                    >
-                      <span>{t.openLive}</span>
-                      <ArrowUpRight size={13} />
-                    </a>
+                  {project.demo || project.github ? (
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {project.demo && (
+                        <a
+                          href={project.demo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#C24E27] text-[#FAF8F3] text-xs font-medium hover:bg-[#1C1B18] transition-colors shrink-0"
+                        >
+                          <span>{t.openLive}</span>
+                          <ArrowUpRight size={13} />
+                        </a>
+                      )}
+                      {project.github && (
+                        <a
+                          href={project.github}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={monoStyle}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#1C1B18] bg-[#FAF8F3] text-[#1C1B18] text-[11px] font-medium hover:bg-[#1C1B18] hover:text-[#FAF8F3] transition-colors shrink-0"
+                        >
+                          <span>GitHub</span>
+                          <ArrowUpRight size={12} />
+                        </a>
+                      )}
+                    </div>
                   ) : (
                     <span
                       style={monoStyle}
@@ -693,9 +709,9 @@ function resolveProjectQuery(projects, token) {
   if (clean === "01" || clean === "1" || clean.includes("hermes")) return projects[0];
   if (clean === "02" || clean === "2" || clean.includes("ortools") || clean.includes("shift"))
     return projects[1];
-  if (clean === "03" || clean === "3" || clean.includes("grocery") || clean.includes("compristranquis"))
+  if (clean === "03" || clean === "3" || clean.includes("pomodoro") || clean.includes("citypom") || clean.includes("diorama"))
     return projects[2];
-  if (clean === "04" || clean === "4" || clean.includes("pomodoro") || clean.includes("citypom"))
+  if (clean === "04" || clean === "4" || clean.includes("grocery") || clean.includes("compristranquis"))
     return projects[3];
   return projects.find((p) => p.id === clean || p.code.toLowerCase() === token.toLowerCase()) || null;
 }
@@ -985,7 +1001,7 @@ export function TerminalApp({
         else if (typeof window !== "undefined") window.print();
         lines = [
           `→ Triggered A4 print dialog for PrintableCVDossier (${lang.toUpperCase()})`,
-          "  Scope: 1-column ATS sheet (excludes personal phone & SYS-04).",
+          "  Scope: 1-column ATS sheet (excludes personal phone).",
         ];
       } else if (arg.includes("--download")) {
         if (typeof document !== "undefined") {
@@ -1042,6 +1058,7 @@ export function TerminalApp({
           ...target.invariants.map((inv, idx) => `  [${idx + 1}] ${inv}`),
           `STACK: ${target.tags.join(" · ")}`,
           ...(target.demo ? [`LIVE : ${target.demo}`] : ["HOST : Private / Self-Hosted"]),
+          ...(target.github ? [`REPO : ${target.github}`] : []),
         ];
       } else {
         lines = [`cat: ${arg}: No such file. Try 'cat systems/01'..'04' or 'cat thesis.md'.`];
